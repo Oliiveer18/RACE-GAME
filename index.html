@@ -148,7 +148,7 @@ body.cabina #rivalHud{top:calc(env(safe-area-inset-top) + 108px)}
 </style>
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v4</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v5</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -200,7 +200,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v4 · 11/12 19:02</div>
+<div id="version">v5 · 11/12 19:11</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1266,6 +1266,72 @@ const ICE = [
   {urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject'},
   {urls:'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject'},
 ];
+// Vía de reserva: broker MQTT público y gratuito (sin cuenta). Se usa si no se puede abrir el canal directo.
+const BROKERS = window.__BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
+const BASE_RELAY = 'autopista-al-limite/';
+function cargarMqtt(){
+  return new Promise((ok, ko) => {
+    if (window.mqtt) return ok();
+    const poner = (src, alFallar) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = alFallar; document.head.appendChild(s); };
+    poner('mqtt.min.js', () => poner('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', () => ko(new Error('mqtt'))));
+  });
+}
+class ConnRelay{
+  constructor(cli, salida){ this.cli = cli; this.salida = salida; this.open = false; this.h = {}; }
+  on(e, f){ (this.h[e] = this.h[e] || []).push(f); }
+  emit(e, ...a){ (this.h[e] || []).forEach(f => f(...a)); }
+  send(d){ try{ this.cli.publish(this.salida, JSON.stringify(d)); }catch(e){} }
+  close(){ this.open = false; this.emit('close'); }
+}
+const leer = (b) => { try{ return JSON.parse(b.toString()); }catch(e){ return null; } };
+// Anfitrión: busca un broker que responda y escucha ahí a quien llame
+async function abrirRelayAnfitrion(){
+  try{ await cargarMqtt(); }catch(e){ return null; }
+  for (let i = 0; i < BROKERS.length; i++){
+    const cli = await new Promise(res => {
+      const c = window.mqtt.connect(BROKERS[i], {connectTimeout:5000, reconnectPeriod:2000, clientId:'al' + Math.random().toString(36).slice(2, 10)});
+      const t = setTimeout(() => { try{ c.end(true); }catch(e){} res(null); }, 5500);
+      c.on('connect', () => { clearTimeout(t); res(c); }); c.on('error', () => {});
+    });
+    if (cli){ NET.mqtt = cli; return i + 1; }
+  }
+  return null;
+}
+function escucharRelayAnfitrion(cod){
+  const base = BASE_RELAY + cod, cli = NET.mqtt;
+  cli.subscribe(base + '/h');
+  cli.on('message', (t, b) => {
+    const m = leer(b); if (!m) return;
+    if (NET.relayConn){ if (m.k !== 'unir') NET.relayConn.emit('data', m); return; }
+    if (m.k !== 'unir' || (NET.conn && NET.conn.open)) return;
+    const c = new ConnRelay(cli, base + '/g'); c.open = true; NET.relayConn = c;
+    cli.publish(base + '/g', JSON.stringify({k:'ok', i:m.i}));
+    onEstado('Tu amigo está entrando…'); engancharConexion(c);
+  });
+}
+// Invitado: si el canal directo falla, entra por el broker
+async function unirseRelay(cod){
+  const idx = +cod[0];
+  if (!(idx >= 1 && idx <= BROKERS.length)) return onEstado('No se pudo abrir el canal directo y esta sala no tiene vía de reserva.');
+  onEstado('El canal directo no se abre; probando la vía de reserva…');
+  try{ await cargarMqtt(); }catch(e){ return onEstado('No se pudo cargar la vía de reserva.'); }
+  const cli = window.mqtt.connect(BROKERS[idx - 1], {connectTimeout:6000, reconnectPeriod:2000, clientId:'al' + Math.random().toString(36).slice(2, 10)});
+  NET.mqtt = cli;
+  const base = BASE_RELAY + cod, id = Math.random().toString(36).slice(2, 8);
+  let conn = null;
+  cli.on('error', () => {});
+  cli.on('connect', () => {
+    cli.subscribe(base + '/g');
+    const unir = () => { if (!conn) cli.publish(base + '/h', JSON.stringify({k:'unir', i:id})); };
+    unir(); clearInterval(NET.tUnir); NET.tUnir = setInterval(unir, 1500);
+  });
+  cli.on('message', (t, b) => {
+    const m = leer(b); if (!m) return;
+    if (!conn){ if (m.k === 'ok' && m.i === id){ clearInterval(NET.tUnir); conn = new ConnRelay(cli, base + '/h'); conn.open = true; engancharConexion(conn); } }
+    else conn.emit('data', m);
+  });
+  setTimeout(() => { if (!conn) onEstado('No encuentro la sala por la vía de reserva. ¿Sigue abierta la pantalla de tu amigo?'); }, 15000);
+}
 const onEstado = (t) => { $('onEstado').textContent = t; };
 function onPanel(modo){
   $('online').hidden = modo === null;
@@ -1289,12 +1355,15 @@ async function crearSala(){
   NET.creando = true;
   onEstado('Creando sala…');
   try{ await cargarPeer(); }catch(e){ NET.creando = false; return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
-  NET.rol = 'anfitrion';
+  NET.rol = 'anfitrion'; NET.creando = false;
+  const idxRelay = (await abrirRelayAnfitrion()) || 0;   // 0 = sin vía de reserva
   const abrir = (n) => {
-    const cod = String(Math.floor(10000 + Math.random()*90000));
+    const cod = String(idxRelay) + String(Math.floor(1000 + Math.random()*9000));
     const p = nuevoPeer(PREFIJO_SALA + cod);
-    const plazo = setTimeout(() => onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'), 10000);
-    p.on('open', () => { clearTimeout(plazo); NET.peer = p; NET.codigo = cod; $('codigo').textContent = cod; $('onAyuda').textContent = 'Dile este código a tu amigo'; $('onEmpezar').hidden = true; onPanel('sala'); onEstado('Esperando a tu amigo…'); });
+    let escuchando = false;
+    const mostrar = () => { NET.codigo = cod; $('codigo').textContent = cod; $('onAyuda').textContent = 'Dile este código a tu amigo'; $('onEmpezar').hidden = true; onPanel('sala'); onEstado('Esperando a tu amigo…'); if (NET.mqtt && !escuchando){ escuchando = true; escucharRelayAnfitrion(cod); } };
+    const plazo = setTimeout(() => { if (NET.mqtt) mostrar(); else onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); }, 10000);
+    p.on('open', () => { clearTimeout(plazo); NET.peer = p; mostrar(); });
     p.on('connection', c => { if (NET.conn && NET.conn.open){ c.close(); return; } onEstado('Tu amigo está entrando…'); engancharConexion(c); });
     p.on('error', e => { clearTimeout(plazo); if (e.type === 'unavailable-id' && n < 6){ try{ p.destroy(); }catch(x){} abrir(n + 1); } else { NET.creando = false; NET.rol = null; onEstado('Fallo del servidor de salas: ' + e.type + (e.message ? ' · ' + e.message : '')); } });
     p.on('disconnected', () => { try{ p.reconnect(); }catch(e){} });
@@ -1309,14 +1378,18 @@ async function unirse(cod){
   try{ await cargarPeer(); }catch(e){ return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
   NET.rol = 'invitado';
   const p = nuevoPeer(); NET.peer = p;
-  const plazo = setTimeout(() => { if (!NET.peer || !NET.peer.open) onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); }, 10000);
-  const plazo2 = setTimeout(() => { if (!NET.conn || !NET.conn.open) onEstado('Encontré la sala pero no se abre el canal directo (' + ((NET.conn && NET.conn.peerConnection && NET.conn.peerConnection.iceConnectionState) || '?') + '). Prueba otra vez; si sigue, con datos móviles en uno de los dos.'); }, 25000);
-  p.on('open', () => { clearTimeout(plazo); onEstado('Sala encontrada, abriendo canal directo…'); const c = p.connect(PREFIJO_SALA + cod, {serialization:'json', reliable:true}); engancharConexion(c); c.on('open', () => clearTimeout(plazo2)); });
-  p.on('error', e => { clearTimeout(plazo); clearTimeout(plazo2); try{ p.destroy(); }catch(x){} NET.peer = null; NET.rol = null; onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código (¿sigue abierta la pantalla del que la creó?).' : 'Fallo de conexión: ' + e.type + (e.message ? ' · ' + e.message : '')); });
+  const plazo = setTimeout(() => { if (!NET.peer || !NET.peer.open){ if (cod[0] !== '0') relay(); else onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); } }, 10000);
+  let relayHecho = false;
+  const relay = () => { if (relayHecho || (NET.conn && NET.conn.open)) return; relayHecho = true; unirseRelay(cod); };
+  const plazo2 = setTimeout(relay, 7000);
+  p.on('open', () => { clearTimeout(plazo); onEstado('Sala encontrada, abriendo canal directo…'); const c = p.connect(PREFIJO_SALA + cod, {serialization:'json', reliable:true}); engancharConexion(c, () => { clearTimeout(plazo2); relay(); }); });
+  p.on('error', e => { clearTimeout(plazo); clearTimeout(plazo2); if (e.type !== 'peer-unavailable' && cod[0] !== '0'){ relay(); return; } try{ p.destroy(); }catch(x){} NET.peer = null; NET.rol = null; onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código (¿sigue abierta la pantalla del que la creó?).' : 'Fallo de conexión: ' + e.type + (e.message ? ' · ' + e.message : '')); });
 }
-function engancharConexion(c){
-  NET.conn = c;
+function engancharConexion(c, antesDeAbrir){
+  let vivo = false;
   const abierta = () => {
+    if (NET.conn && NET.conn !== c && NET.conn.open){ try{ c.close(); }catch(e){} return; }
+    vivo = true; NET.conn = c; clearInterval(NET.tUnir);
     NET.ultimoMsg = performance.now();
     // PeerJS cierra la conexión en cuanto el estado ICE pasa a "disconnected", que suele ser un bache pasajero (móvil en segundo plano, wifi): lo toleramos 12 s
     const pc = c.peerConnection;
@@ -1338,14 +1411,14 @@ function engancharConexion(c){
   };
   if (c.open) abierta(); else c.on('open', abierta);
   c.on('data', recibir);
-  c.on('close', () => perdida('canal cerrado'));
-  c.on('error', e => perdida('error ' + (e && (e.type || e.message) || e)));
+  c.on('close', () => { if (vivo) perdida('canal cerrado'); else if (antesDeAbrir) antesDeAbrir('cerrado'); });
+  c.on('error', e => { const t = 'error ' + (e && (e.type || e.message) || e); if (vivo) perdida(t); else if (antesDeAbrir) antesDeAbrir(t); });
 }
 function perdida(motivo){
   if (!NET.conn) return;
   NET.motivo = typeof motivo === 'string' ? motivo : 'cierre';
   clearInterval(NET.latido); clearTimeout(NET.tIce);
-  NET.conn = null; NET.rival.activo = false;
+  NET.conn = null; NET.relayConn = null; NET.rival.activo = false;
   if (NET.rival.mesh) NET.rival.mesh.visible = false;
   const enCarrera = NET.carrera;
   NET.carrera = false; E.jugando = false;
@@ -1442,8 +1515,9 @@ function terminar(yo){
 function salirOnline(silencio){
   if (!silencio) enviar({k:'adios'});
   const c = NET.conn, p = NET.peer;
-  clearInterval(NET.latido); clearTimeout(NET.tIce); NET.creando = false;
-  NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
+  clearInterval(NET.latido); clearTimeout(NET.tIce); clearInterval(NET.tUnir); NET.creando = false;
+  try{ if (NET.mqtt) NET.mqtt.end(true); }catch(e){}
+  NET.mqtt = null; NET.relayConn = null; NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
   try{ if (c) c.close(); }catch(e){}
   try{ if (p) p.destroy(); }catch(e){}
   if (NET.rival.mesh) NET.rival.mesh.visible = false;
