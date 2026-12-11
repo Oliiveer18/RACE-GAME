@@ -291,7 +291,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v18</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v19</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -345,7 +345,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v18 · 11/12 20:34</div>
+<div id="version">v19 · 11/12 20:39</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1885,7 +1885,7 @@ function recibir(m){
   const r = NET.rival;
   switch (m.k){
     case 'e':
-      r.xo = m.x; r.v = m.v; r.f = !!m.f; r.snapS = m.s; r.snapT = performance.now();
+      r.xo = m.x; r.v = m.v; r.f = !!m.f; r.tb = !!m.t; r.cb = m.c || 0; r.fr = !!m.b; r.snapS = m.s; r.snapT = performance.now();
       if (!r.visto || Math.abs(m.s - r.s) > 30){ r.s = m.s; r.x = m.x; r.visto = true; r.susp = null; }
       break;
     case 'q': { const ms = performance.now() - m.t; NET.ping = NET.ping ? NET.ping*.6 + ms*.4 : ms; break; }
@@ -1922,9 +1922,36 @@ function aspectoRival(){
   const r0 = NET.rival; r0.susp = null;
   const r = NET.rival, cfg = r.cfg && TIPOS[r.cfg.tipo] ? r.cfg : {tipo:'sedan', pintura:'#2f6fe0', llanta:'', neon:'', placa:'AMIGO'};
   const viejo = r.mesh; if (viejo) scene.remove(viejo);
-  const m = new THREE.Group(), cuerpo = montarJugador(cfg);
-  m.add(cuerpo); m.add(etiqueta('AMIGO' + (r.nivel ? ' · NIV ' + r.nivel : ''))); m.visible = false; scene.add(m);
+  const m = new THREE.Group(), cuerpo = montarJugador(cfg), esM = cfg.tipo === 'moto';
+  // la moto levanta la rueda delantera girando sobre un pivote en la rueda trasera
+  const pivote = new THREE.Group(); pivote.position.z = esM ? .72 : 0; cuerpo.position.z = esM ? -.72 : 0; pivote.add(cuerpo); m.add(pivote); r.pivote = pivote;
+  // haz de luz de los faros del rival sobre la carretera (el color que eligió en el taller)
+  if (cfg.fa){ const haz = new THREE.Mesh(luzFaros.geometry, luzFaros.material.clone()); haz.material.color.set(cfg.fa); haz.material.opacity = .3; haz.position.set(0, .045, -13); haz.frustumCulled = false; m.add(haz); } m.add(etiqueta('AMIGO' + (r.nivel ? ' · NIV ' + r.nivel : ''))); m.visible = false; scene.add(m);
   r.mesh = m; r.cuerpo = cuerpo;
+}
+// Efectos del rival: llama del nitro, petardeos con el color de sus llamas, humo al frenar y caballito
+function efectosRival(r, dt, z){
+  const esM = r.cfg && r.cfg.tipo === 'moto', pe = r.cfg && r.cfg.pe != null ? r.cfg.pe : .4, k = .3 + pe*.9;
+  r.cabS = suave(r.cabS || 0, esM ? clamp(r.cb || 0, 0, 1.3) : 0, 10, dt);
+  if (r.pivote) r.pivote.rotation.x = r.cabS;
+  if (!NET.carrera || r.f) return;
+  const xs = esM ? [0] : [-.32, .32], zx = esM ? 1.1 : 2.3, yx = esM ? .42 : .38;
+  r.llamaT = (r.llamaT || 0) - dt;
+  if (r.tb && r.llamaT <= 0){
+    r.llamaT = .03;
+    for (const dx of xs){
+      emitir(r.x + dx, yx, z + zx, '#4aa8ff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (7 + Math.random()*5)*k, (.5 + Math.random()*.3)*k, (.22 + Math.random()*.12)*(.55 + .45*k));
+      emitir(r.x + dx, yx, z + zx - .05, '#ffd06a', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (5 + Math.random()*4)*k, .3*k, .14*(.55 + .45*k));
+    }
+  }
+  const fl = r.cfg && r.cfg.fl;
+  if (fl && !r.tb && pe > .2 && r.v > 25 && Math.random() < dt*(.4 + pe*2.5) && r.v < (r.vMax || 1e9) - 1) estallar(r.x + (Math.random() < .5 ? -.38 : .38)*(esM ? .2 : 1), yx, z + zx, 2, [fl, '#ffe9a8'], 4, .12 + .14*pe, .2 + .16*pe, 0);
+  r.vMax = Math.max((r.vMax || 0)*.995, r.v);
+  r.humoT = (r.humoT || 0) - dt;
+  if (r.fr && r.v > 25 && r.humoT <= 0){
+    r.humoT = .04;
+    for (const dx of (esM ? [0] : [-.85, .85])) emitir(r.x + dx, .18, z + (esM ? .72 : 1.5), '#b9b4ad', (Math.random() - .5)*1.2, .5 + Math.random()*.9, 3 + Math.random()*3, 1.0 + Math.random()*.9, .9 + Math.random()*.5, -.2);
+  }
 }
 function ponerRival(){ if (!NET.rival.mesh) aspectoRival(); }
 
@@ -2023,11 +2050,12 @@ function redTick(dt){
     r.mesh.position.set(r.x, 0, z);
     if (!r.susp) r.susp = nuevaSusp(r.cfg && r.cfg.tipo === 'moto');
     animarSusp(r.cuerpo, r.susp, r.x, r.v, dt, E.t, NET.carrera && !r.f);
+    if (r.mesh.visible) efectosRival(r, dt, z);
   }
   if (!NET.carrera) return;
   if (E.jugando) NET.maxV = Math.max(NET.maxV || 0, E.v);
   NET.tEstado -= dt;
-  if (NET.tEstado <= 0){ NET.tEstado = .05; enviar({k:'e', s:+E.dist.toFixed(1), x:+E.x.toFixed(2), v:+E.v.toFixed(1), f:E.fin ? 1 : 0}); }
+  if (NET.tEstado <= 0){ NET.tEstado = .05; enviar({k:'e', s:+E.dist.toFixed(1), x:+E.x.toFixed(2), v:+E.v.toFixed(1), f:E.fin ? 1 : 0, t:E.turboOn ? 1 : 0, c:+Math.max(0, E.cab || 0).toFixed(2), b:(E.frenoAct || 0) > .4 ? 1 : 0}); }
   if (NET.rol === 'anfitrion'){
     NET.tTrafico -= dt;
     if (NET.tTrafico <= 0){
@@ -2055,7 +2083,7 @@ $('onCrear').addEventListener('click', crearSala);
 $('onUnir').addEventListener('click', () => unirse($('onCod').value));
 $('onEmpezar').addEventListener('click', empezarCarrera);
 $('onSalir').addEventListener('click', () => { if (NET.rol) salirOnline(false); else onPanel(null); });
-window.__NET = NET;
+window.__NET = NET; NET.aspecto = () => aspectoRival();
 
 /* ---------- Progreso: nivel, experiencia, monedas, garaje, mejoras, estilo, misiones y logros ----------
    Todo se guarda en el móvil (localStorage). */
@@ -2149,7 +2177,17 @@ function etiquetaPlaca(txt){
   g.fillStyle = '#16161a'; g.font = '800 24px sans-serif'; g.textAlign = 'center'; g.fillText((txt || '').slice(0, 8), 69, 27);
   return new THREE.CanvasTexture(c);
 }
-function formaMotoRival(pint){
+// Escape de la moto rival en el mismo formato de piezas (misma forma que la moto propia)
+function escapeMotoLista(es, t){
+  const cil = (r1, r2, len) => new THREE.CylinderGeometry(r1*t, r2*t, len, 10), rx = Math.PI/2 - .1, CR = '#b4b9c2', NG = '#0a0a0c', TI = '#c9a24a', AZ = '#4a63d8';
+  if (es === 'cor') return [[cil(.075,.075,.3), CR, .2,.44,.72, rx], [cil(.055,.055,.02), NG, .2,.44,.875, rx]];
+  if (es === 'alto') return [[cil(.06,.07,.62), CR, .22,.78,.6, Math.PI/2 - .95], [cil(.05,.05,.02), NG, .22,1.04,.46, Math.PI/2 - .95]];
+  if (es === 'dob') return [-1, 1].flatMap(s => [[cil(.05,.06,.46), CR, s*.2,.46,.66, rx], [cil(.04,.04,.02), NG, s*.2,.44,.89, rx]]);
+  if (es === 'tit') return [[cil(.07,.08,.52), TI, .2,.46,.66, rx], [cil(.075,.075,.08), AZ, .2,.45,.93, rx], [cil(.05,.05,.02), NG, .2,.45,.975, rx]];
+  if (es === 'mega') return [[cil(.06,.13,.56), '#8f9399', .2,.48,.68, rx], [cil(.1,.1,.02), NG, .2,.47,.965, rx]];
+  return [[cil(.065,.085,.48), CR, .2,.46,.64, Math.PI/2 - .12]];
+}
+function formaMotoRival(pint, es, tam){
   const GOMA_ = '#141416', ME = '#8d8f92', NE = '#26272b', TR = '#2d3743', CA = '#cfc8b8';
   const rd = new THREE.CylinderGeometry(.34, .34, .13, 10);
   const solido = [
@@ -2159,11 +2197,12 @@ function formaMotoRival(pint){
     [caja(.34,.5,.22), TR, 0,1.25,.05, .4], [caja(.24,.25,.25), CA, 0,1.62,-.14], [caja(.09,.5,.09), TR, -.3,1.2,-.22, 1.0], [caja(.09,.5,.09), TR, .3,1.2,-.22, 1.0],
     [caja(.13,.5,.13), TR, -.22,.85,.1, -.5], [caja(.13,.5,.13), TR, .22,.85,.1, -.5],
   ];
+  solido.push(...escapeMotoLista(es || '', tam || 1));
   const luz = [[caja(.17,.05,.03), '#ff2a1c', 0,.9,.8]];
   return {solido, luz};
 }
-function montarMotoRival(pint, matS){
-  const f = formaMotoRival(pint), m = new THREE.Group();
+function montarMotoRival(pint, matS, es, tam){
+  const f = formaMotoRival(pint, es, tam), m = new THREE.Group();
   for (const [piezas, mat] of [[f.solido, matS || matCarro], [f.luz, matLuz]]){ const malla = new THREE.Mesh(unir(piezas), mat); malla.frustumCulled = false; m.add(malla); }
   return m;
 }
@@ -2465,7 +2504,7 @@ function est(id){
   return e;
 }
 const pinturaDe = (id) => est(id).pintura || GARAJE.find(x => x.id === id).color;
-const configCoche = (id) => { const c = GARAJE.find(x => x.id === id) || GARAJE[1]; return Object.assign({}, est(id), {tipo:c.tipo, pintura:pinturaDe(id), placa:PRO.placa}); };
+const configCoche = (id) => { const c = GARAJE.find(x => x.id === id) || GARAJE[1]; return Object.assign({}, est(id), {id, tipo:c.tipo, pintura:pinturaDe(id), placa:PRO.placa, pe:+potEscape(id).toFixed(2)}); };
 
 /* ----- Rendimiento ----- */
 function statsDe(id, parr){
@@ -2547,7 +2586,7 @@ function animarLuces(){
 function montarJugador(cfg){
   const g = new THREE.Group(), {w, l} = TIPOS[cfg.tipo], matS = MAT_ACAB[cfg.acabado] || matCarro;
   if (cfg.tipo === 'moto'){
-    g.add(montarMotoRival(cfg.pintura, matS));
+    g.add(montarMotoRival(cfg.pintura, matS, cfg.es, TAM_MOTO[cfg.id] || 1));
     if (cfg.ne) g.add(crearNeon(w, l, cfg.ne, cfg.mo));
     return g;
   }
@@ -2572,7 +2611,7 @@ function reconstruirExterior(){
 function aplicarMoto(id){
   const mo = GARAJE.find(x => x.id === id) || GARAJE[0], e = est(mo.id), pr = PROP_MOTO[e.acabado] || PROP_MOTO.brillo;
   M.rojo.color.set(pinturaDe(mo.id)); M.rojo.roughness = pr[0]; M.rojo.metalness = pr[1];
-  aplicarEscapeMoto(e.es, {moto:.85, naked:.95, sport:1.08, superbike:1.2}[mo.id] || 1);
+  aplicarEscapeMoto(e.es, TAM_MOTO[mo.id] || 1);
   if (neonMoto){ moto.remove(neonMoto); neonMoto = null; }
   if (e.ne){ neonMoto = crearNeon(.5, 2.1, e.ne, e.mo); moto.add(neonMoto); }
 }
@@ -2582,6 +2621,7 @@ function aplicarMoto(id){
 const CLASE_MIN = {'al:gt':3, 'kt:1':2, 'kt:2':4, 'es:dep':2, 'es:doble':2, 'es:cuad':3, 'es:gran':3, 'es:tit':4, 'es:cent':5,
                    'm:es:alto':2, 'm:es:dob':3, 'm:es:tit':4, 'm:es:mega':5, 'm:es:cor':1};
 const claseMin = (k, v) => CLASE_MIN[(E.vehiculo === 'moto' ? 'm:' : '') + k + ':' + v] || 1;
+const TAM_MOTO = {moto:.85, naked:.95, sport:1.08, superbike:1.2};
 const nomPieza = (pz, nv) => (pz.nom && pz.nom[nv]) || ('Nivel ' + nv);
 function deltas(id, i){
   const p = piezasDe(id), q = p.slice(); q[i]++;
