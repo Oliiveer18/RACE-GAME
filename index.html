@@ -148,7 +148,7 @@ body.cabina #rivalHud{top:calc(env(safe-area-inset-top) + 108px)}
 </style>
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v3</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v4</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -200,7 +200,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v3 · 11/12 18:58</div>
+<div id="version">v4 · 11/12 19:02</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1285,8 +1285,10 @@ const nuevoPeer = (id) => new (window.__PeerFalso || window.Peer)(id, {config:{i
 function enviar(m){ try{ if (NET.conn && NET.conn.open) NET.conn.send(m); }catch(e){} }
 
 async function crearSala(){
+  if (NET.peer || NET.creando) return;
+  NET.creando = true;
   onEstado('Creando sala…');
-  try{ await cargarPeer(); }catch(e){ return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
+  try{ await cargarPeer(); }catch(e){ NET.creando = false; return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
   NET.rol = 'anfitrion';
   const abrir = (n) => {
     const cod = String(Math.floor(10000 + Math.random()*90000));
@@ -1294,12 +1296,13 @@ async function crearSala(){
     const plazo = setTimeout(() => onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'), 10000);
     p.on('open', () => { clearTimeout(plazo); NET.peer = p; NET.codigo = cod; $('codigo').textContent = cod; $('onAyuda').textContent = 'Dile este código a tu amigo'; $('onEmpezar').hidden = true; onPanel('sala'); onEstado('Esperando a tu amigo…'); });
     p.on('connection', c => { if (NET.conn && NET.conn.open){ c.close(); return; } onEstado('Tu amigo está entrando…'); engancharConexion(c); });
-    p.on('error', e => { clearTimeout(plazo); if (e.type === 'unavailable-id' && n < 6){ try{ p.destroy(); }catch(x){} abrir(n + 1); } else onEstado('Fallo del servidor de salas: ' + e.type + (e.message ? ' · ' + e.message : '')); });
+    p.on('error', e => { clearTimeout(plazo); if (e.type === 'unavailable-id' && n < 6){ try{ p.destroy(); }catch(x){} abrir(n + 1); } else { NET.creando = false; NET.rol = null; onEstado('Fallo del servidor de salas: ' + e.type + (e.message ? ' · ' + e.message : '')); } });
     p.on('disconnected', () => { try{ p.reconnect(); }catch(e){} });
   };
   abrir(0);
 }
 async function unirse(cod){
+  if (NET.peer) return;
   cod = (cod || '').replace(/\D/g, '');
   if (cod.length !== 5) return onEstado('El código tiene 5 números.');
   onEstado('Conectando…');
@@ -1309,12 +1312,22 @@ async function unirse(cod){
   const plazo = setTimeout(() => { if (!NET.peer || !NET.peer.open) onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); }, 10000);
   const plazo2 = setTimeout(() => { if (!NET.conn || !NET.conn.open) onEstado('Encontré la sala pero no se abre el canal directo (' + ((NET.conn && NET.conn.peerConnection && NET.conn.peerConnection.iceConnectionState) || '?') + '). Prueba otra vez; si sigue, con datos móviles en uno de los dos.'); }, 25000);
   p.on('open', () => { clearTimeout(plazo); onEstado('Sala encontrada, abriendo canal directo…'); const c = p.connect(PREFIJO_SALA + cod, {serialization:'json', reliable:true}); engancharConexion(c); c.on('open', () => clearTimeout(plazo2)); });
-  p.on('error', e => { clearTimeout(plazo); clearTimeout(plazo2); onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código (¿sigue abierta la pantalla del que la creó?).' : 'Fallo de conexión: ' + e.type + (e.message ? ' · ' + e.message : '')); });
+  p.on('error', e => { clearTimeout(plazo); clearTimeout(plazo2); try{ p.destroy(); }catch(x){} NET.peer = null; NET.rol = null; onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código (¿sigue abierta la pantalla del que la creó?).' : 'Fallo de conexión: ' + e.type + (e.message ? ' · ' + e.message : '')); });
 }
 function engancharConexion(c){
   NET.conn = c;
   const abierta = () => {
     NET.ultimoMsg = performance.now();
+    // PeerJS cierra la conexión en cuanto el estado ICE pasa a "disconnected", que suele ser un bache pasajero (móvil en segundo plano, wifi): lo toleramos 12 s
+    const pc = c.peerConnection;
+    if (pc){
+      pc.oniceconnectionstatechange = () => {
+        NET.ice = pc.iceConnectionState; clearTimeout(NET.tIce);
+        if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') perdida('ice ' + pc.iceConnectionState);
+        else if (pc.iceConnectionState === 'disconnected') NET.tIce = setTimeout(() => { if (pc.iceConnectionState === 'disconnected') perdida('ice sin respuesta'); }, 12000);
+      };
+    }
+    clearInterval(NET.latido); NET.latido = setInterval(() => enviar({k:'p'}), 2000);
     enviar({k:'hola'});
     NET.rival.activo = true; NET.rival.s = 0; NET.rival.v = 0;
     if (NET.rol === 'anfitrion'){
@@ -1325,20 +1338,23 @@ function engancharConexion(c){
   };
   if (c.open) abierta(); else c.on('open', abierta);
   c.on('data', recibir);
-  c.on('close', perdida);
-  c.on('error', e => { onEstado('Error del canal: ' + (e && e.type || e)); perdida(); });
+  c.on('close', () => perdida('canal cerrado'));
+  c.on('error', e => perdida('error ' + (e && (e.type || e.message) || e)));
 }
-function perdida(){
+function perdida(motivo){
   if (!NET.conn) return;
+  NET.motivo = typeof motivo === 'string' ? motivo : 'cierre';
+  clearInterval(NET.latido); clearTimeout(NET.tIce);
   NET.conn = null; NET.rival.activo = false;
   if (NET.rival.mesh) NET.rival.mesh.visible = false;
   const enCarrera = NET.carrera;
   NET.carrera = false; E.jugando = false;
   if (!NET.rol) return;
-  onPanel(NET.rol === 'anfitrion' ? 'inicio' : 'inicio');
-  onEstado(enCarrera ? 'Tu amigo se ha desconectado.' : 'Se perdió la conexión.');
+  const ice = NET.ice ? ' · ice: ' + NET.ice : '';
   $('rivalHud').hidden = true;
   salirOnline(true);
+  onPanel('inicio');
+  onEstado((enCarrera ? 'Se cortó la conexión con tu amigo' : 'Se cortó la conexión') + ' (' + NET.motivo + ice + '). Vuelve a crear/unirte; si se repite, dime este texto.');
 }
 function recibir(m){
   if (!m || !m.k) return;
@@ -1352,7 +1368,8 @@ function recibir(m){
     case 't': if (NET.rol === 'invitado') recibirTrafico(m.a); break;
     case 'go': if (NET.rol === 'invitado') comenzarCarrera(); break;
     case 'llego': if (!NET.terminado) terminar(false); break;
-    case 'adios': perdida(); break;
+    case 'adios': perdida('tu amigo salió'); break;
+    case 'p': break;
   }
 }
 function recibirTrafico(a){
@@ -1425,6 +1442,7 @@ function terminar(yo){
 function salirOnline(silencio){
   if (!silencio) enviar({k:'adios'});
   const c = NET.conn, p = NET.peer;
+  clearInterval(NET.latido); clearTimeout(NET.tIce); NET.creando = false;
   NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
   try{ if (c) c.close(); }catch(e){}
   try{ if (p) p.destroy(); }catch(e){}
@@ -1465,7 +1483,7 @@ function redTick(dt){
   $('rvTxt').style.color = dif >= 0 ? '#9dffa9' : '#ff9d8a';
   $('rvYo').style.left = clamp(E.dist/NET.meta*100, 0, 100) + '%'; $('rvEl').style.left = clamp(r.s/NET.meta*100, 0, 100) + '%';
   $('recf').style.width = clamp(E.dist/NET.meta*100, 0, 100) + '%';
-  if (performance.now() - NET.ultimoMsg > 9000 && NET.carrera) perdida();
+  if (performance.now() - NET.ultimoMsg > 15000 && NET.carrera) perdida('sin datos 15 s');
 }
 
 $('bOnline').addEventListener('click', () => { activarSonido(); onPanel('inicio'); onEstado(''); });
