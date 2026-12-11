@@ -149,10 +149,9 @@ body.enmenu #tactil,body.enmenu #hud,body.enmenu #cabm,body.enmenu #combo{visibi
 <div id="tactil">
   <div id="zGiro"><div class="guia"><span>◀</span><small>ARRASTRA PARA GIRAR</small><span>▶</span></div></div>
   <div id="joyBase"></div><div id="joyDedo"></div>
-  <button id="tGas" data-k="gas"><b>▲</b><span>ACELERAR</span></button>
+  <button id="tGas" data-k="gas"><u class="cabH"></u><b>▲</b><span>ACELERAR</span><small class="cabS">↑ CABALLITO</small></button>
   <button id="tTurbo" data-k="turbo"><b>🔥</b><span>TURBO</span></button>
   <button id="tFreno" data-k="freno"><b>■</b><span>FRENO</span></button>
-  <button id="tCab" data-k="cab"><b>▲</b><span>CABALLITO</span></button>
 </div>
 <div id="ayudaT"></div>
 
@@ -274,6 +273,7 @@ body.enmenu #mon{visibility:hidden}
     <label>💥 Volumen de efectos <b id="ajFxT">100%</b></label><input id="ajFx" type="range" min="0" max="100" value="100">
     <label>🕹️ Sensibilidad del volante táctil <b id="ajSensT">100%</b></label><input id="ajSens" type="range" min="60" max="160" value="100">
     <label>🖥️ Calidad gráfica <b id="ajCalT">Auto</b></label><div class="chips" id="ajCal"><button data-c="0" class="tog">Auto</button><button data-c="1" class="tog">Alta</button><button data-c="2" class="tog">Media</button><button data-c="3" class="tog">Baja</button></div>
+    <div class="fila2"><span>⚖️ Asistente de caballito</span><button id="ajAsist" class="tog on">ACTIVADO</button></div>
     <div class="fila2"><span>📳 Vibración</span><button id="ajVib" class="tog on">ACTIVADA</button></div>
     <button id="ajCerrar" class="sec">LISTO</button>
   </div>
@@ -291,7 +291,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v15</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v16</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -345,7 +345,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v15 · 11/12 20:19</div>
+<div id="version">v16 · 11/12 20:26</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -451,6 +451,18 @@ body.enmenu #fxRayas,body.enmenu #fxVineta,body.enmenu #fxFlare{display:none}
 <style>#fxExp{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}body.enmenu #fxExp{display:none}</style>
 <style>#ajustes .chips{gap:8px;margin-top:6px}#ajustes .chips .tog{flex:1;text-align:center;padding:9px 6px}</style>
 <style>#ajustes #ajCerrar{padding:12px 44px;border-radius:14px;background:linear-gradient(180deg,#ffd75a,#ffb21a);color:#241406;font:800 18px var(--fuente);letter-spacing:2px;box-shadow:inset 0 1px 0 #fff9,0 4px 14px #0007}</style>
+<style>
+#tCab{display:none !important}
+#tGas{position:fixed;overflow:visible}
+#tGas .cabS{display:none;position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:800 9px var(--fuente);letter-spacing:1px;white-space:nowrap;color:#bfffd0;opacity:.85}
+body.moto #tGas .cabS{display:block}
+body:not(.coche) #tGas .cabS{display:block}
+#tGas .cabH{position:absolute;left:50%;bottom:calc(8px + var(--sl,0)*118px);width:44px;height:6px;margin-left:-22px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0;pointer-events:none}
+#tGas.sl{border-color:var(--cabc,#7dff8a) !important;box-shadow:0 0 18px var(--cabc,#7dff8a);transform:translateY(calc(var(--sl,0)*-26px)) scaleY(calc(1 + var(--sl,0)*.14))}
+#tGas.sl .cabH{opacity:.95}
+#tGas.lift{background:color-mix(in srgb,var(--cabc,#7dff8a) 35%,rgba(10,12,18,.6)) !important}
+body.coche #tGas .cabS{display:none}
+</style>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -1466,7 +1478,7 @@ function pasoCaballito(dt, c){
   if (sube){
     E.tAire += dt;
     // el vaivén crece cuanto más aguantas
-    const amp = Math.min(.55, .02 + E.tAire*.032);
+    const amp = Math.min(.55, .02 + E.tAire*.032)*(AJ.asist === 0 ? 1.25 : .55);
     const vaiven = (Math.sin(E.t*2.3)*.6 + Math.sin(E.t*3.7 + 1)*.4)*amp;
     const base = c.fuerza === null ? .68 : lerp(.45, 1, c.fuerza);   // stick: analógico; botón: fijo
     const meta = base + (c.gas - .7)*.12 + (c.turbo ? .12 : 0) + vaiven;
@@ -2375,6 +2387,8 @@ function iniciarAjustes(){
   const pc = () => { document.querySelectorAll('#ajCal button').forEach(b => b.classList.toggle('on', +b.dataset.c === (AJ.cal | 0))); $('ajCalT').textContent = CAL_NOMBRE[AJ.cal | 0]; };
   pc(); document.querySelectorAll('#ajCal button').forEach(b => b.addEventListener('click', () => { AJ.cal = +b.dataset.c; guardar(); pc(); aplicarCalidad(); }));
   if (AJ.cal){ calidad = Math.min(devicePixelRatio, [1.5, 2, 1.25, 1][AJ.cal]); renderer.setPixelRatio(calidad); }
+  const asb = $('ajAsist'), pas = () => { asb.classList.toggle('on', AJ.asist !== 0); asb.textContent = AJ.asist !== 0 ? 'ACTIVADO' : 'DESACTIVADO'; };
+  pas(); asb.addEventListener('click', () => { AJ.asist = AJ.asist === 0 ? 1 : 0; pas(); guardar(); });
   $('bAjustes').addEventListener('click', () => { activarSonido(); $('ajustes').hidden = false; });
   $('ajCerrar').addEventListener('click', () => { $('ajustes').hidden = true; });
 }
@@ -2957,7 +2971,7 @@ function mezclarZonas(d, dt){
   if (ex){ if (glare > osc){ ex.style.background = 'radial-gradient(ellipse at 50% 45%,#fffbe8 0%,#ffe9b8 45%,#ffd58a 100%)'; ex.style.opacity = glare.toFixed(3); } else { ex.style.background = '#000'; ex.style.opacity = osc.toFixed(3); } }
 }
 
-const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1, cal:0};
+const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1, cal:0, asist:1};
 try{ Object.assign(AJ, JSON.parse(localStorage.getItem('autopista.ajustes') || '{}')); }catch(e){}
 /* ---------- Sonido del motor (se activa al tocar o pulsar una tecla) ---------- */
 let audio = null, silencio = false;
@@ -2980,7 +2994,7 @@ function activarSonido(){
 }
 addEventListener('pointerdown', activarSonido);
 addEventListener('keydown', activarSonido);
-function motor(gas){
+function motorViejo(gas){
   if (!audio) return;
   const t = audio.ctx.currentTime, kmh = E.v*3.6;
   const marcha = Math.min(5, Math.floor(kmh/50)), rpm = kmh/50 - marcha;   // cambios de marcha
@@ -3022,6 +3036,91 @@ const silbido = fuerte => ruido(.35, 3500, 400, fuerte ? .3 : .16);
 const estruendo = () => ruido(.9, 1800, 80, .6);
 
 
+/* ---------- Motores provisionales: coche (V6 grave con turbo) y moto (4 cilindros agudo), con marchas, cortes de encendido, turbo, derrape y viento ---------- */
+const GEAR = {
+  coche:{marchas:[0, 42, 80, 122, 168, 220, 290], ral:900, rojo:6900, disp:3},
+  moto: {marchas:[0, 58, 104, 152, 206, 262, 330], ral:1900, rojo:12200, disp:2}
+};
+const MOT = {g:1, rpm:900, corte:0, popT:0, turbo:false, t0:0};
+function crearMotores(ctx){
+  const M = {};
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 5; comp.attack.value = .005; comp.release.value = .12;
+  const bus = ctx.createGain(); bus.gain.value = 0; comp.connect(bus); bus.connect(ctx.destination);
+  // cuerpo del motor: sierra + cuadrada + subgrave → saturación → filtro → modulación
+  const mk = (tipo, g) => { const o = ctx.createOscillator(), n = ctx.createGain(); o.type = tipo; n.gain.value = g; o.connect(n); o.start(); return {o, n}; };
+  const o1 = mk('sawtooth', .55), o2 = mk('square', .22), o3 = mk('sine', .5), o4 = mk('sawtooth', .18);
+  const mezcla = ctx.createGain(), sat = ctx.createWaveShaper(), lp = ctx.createBiquadFilter(), pico = ctx.createBiquadFilter(), am = ctx.createGain(), eng = ctx.createGain();
+  const curva = new Float32Array(512); for (let i = 0; i < 512; i++){ const x = i/256 - 1; curva[i] = Math.tanh(x*2.6); }
+  sat.curve = curva; lp.type = 'lowpass'; lp.Q.value = 1.1; pico.type = 'peaking'; pico.Q.value = 2.2; pico.gain.value = 7;
+  for (const x of [o1, o2, o3, o4]) x.n.connect(mezcla);
+  mezcla.connect(sat); sat.connect(lp); lp.connect(pico); pico.connect(am); am.connect(eng); eng.gain.value = 0; eng.connect(comp);
+  const lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 20; lfoG.gain.value = .12; am.gain.value = 1; lfo.connect(lfoG); lfoG.connect(am.gain); lfo.start();
+  // ruido: admisión, rugido de nitro, derrape
+  const nb = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2 - 1;
+  const ruidoFuente = () => { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.start(); return s; };
+  const adm = ctx.createBiquadFilter(), admG = ctx.createGain(); adm.type = 'bandpass'; adm.Q.value = .8; admG.gain.value = 0; ruidoFuente().connect(adm); adm.connect(admG); admG.connect(comp);
+  const roar = ctx.createBiquadFilter(), roarG = ctx.createGain(); roar.type = 'lowpass'; roar.frequency.value = 900; roarG.gain.value = 0; ruidoFuente().connect(roar); roar.connect(roarG); roarG.connect(comp);
+  const sq = ctx.createBiquadFilter(), sqG = ctx.createGain(); sq.type = 'bandpass'; sq.Q.value = 3.5; sq.frequency.value = 1500; sqG.gain.value = 0;
+  const q1 = ctx.createOscillator(), q2 = ctx.createOscillator(); q1.type = 'triangle'; q2.type = 'sawtooth'; q1.frequency.value = 1180; q2.frequency.value = 1470; q1.connect(sq); q2.connect(sq); q1.start(); q2.start(); ruidoFuente().connect(sq); sq.connect(sqG); sqG.connect(comp);
+  const wh = ctx.createOscillator(), whG = ctx.createGain(); wh.type = 'sine'; wh.frequency.value = 1600; whG.gain.value = 0; wh.connect(whG); whG.connect(comp); wh.start();
+  return Object.assign(M, {bus, o1, o2, o3, o4, lp, pico, am, eng, lfo, lfoG, adm, admG, roar, roarG, sq, sqG, q1, q2, wh, whG});
+}
+let _tMot = 0;
+function motor(gas){
+  if (!audio) return;
+  const ctx = audio.ctx, t = ctx.currentTime;
+  if (!audio.mot) audio.mot = crearMotores(ctx);
+  const M = audio.mot, car = E.vehiculo === 'coche', P = car ? GEAR.coche : GEAR.moto, kmh = E.v*3.6;
+  const ahora = performance.now(), dt = Math.min(.1, Math.max(.005, (ahora - (_tMot || ahora))/1000)); _tMot = ahora;
+  const activo = !silencio && E.jugando && !E.vistaMenu;
+  M.bus.gain.setTargetAtTime(activo ? .17*AJ.vol*AJ.motor : 0, t, .06);
+  // marcha y revoluciones
+  let g = 1; while (g < 6 && kmh > P.marchas[g]) g++;
+  const lo = P.marchas[g - 1], hi = P.marchas[g], frac = clamp((kmh - lo)/(hi - lo), 0, 1);
+  const turbo = !!E.turboOn;
+  let obj = P.ral + (P.rojo - P.ral)*(g === 1 ? Math.pow(frac, .8)*.95 : .42 + .55*frac);
+  obj *= (gas < .1 && !turbo ? .93 : 1)*(turbo ? 1.04 : 1)*(1 + clamp(E.cab, 0, 1.3)*.06);
+  if (g !== MOT.g){
+    if (g > MOT.g){ MOT.corte = car ? .15 : .09; if (activo){ if (car) ruido(.16, 1800, 350, .08); else ruido(.05, 3200, 900, .05); } }
+    else { MOT.corte = .05; }
+    MOT.g = g;
+  }
+  MOT.corte = Math.max(0, MOT.corte - dt);
+  MOT.rpm = suave(MOT.rpm, obj, MOT.corte > 0 ? 18 : 9, dt);
+  const rpm = MOT.rpm, f = rpm/60*P.disp, norm = (rpm - P.ral)/(P.rojo - P.ral);
+  M.o1.o.frequency.setTargetAtTime(f, t, .03); M.o2.o.frequency.setTargetAtTime(f*2.003, t, .03); M.o3.o.frequency.setTargetAtTime(f*.5, t, .03); M.o4.o.frequency.setTargetAtTime(f*3.01, t, .03);
+  M.lfo.frequency.setTargetAtTime(f*.5, t, .05); M.lfoG.gain.setTargetAtTime(car ? .22 - norm*.12 : .1, t, .1);
+  const abre = car ? 320 + rpm*.34 + gas*900 + (turbo ? 700 : 0) : 900 + rpm*.55 + gas*1700 + (turbo ? 800 : 0);
+  M.lp.frequency.setTargetAtTime(abre*(gas < .1 && !turbo ? .6 : 1), t, .04);
+  M.pico.frequency.setTargetAtTime(car ? 420 + norm*500 : 1700 + norm*900, t, .1);
+  const nivel = (.16 + gas*.5 + (turbo ? .12 : 0))*(MOT.corte > 0 ? .12 : 1)*(car ? 1 : .85);
+  M.eng.gain.setTargetAtTime(activo ? nivel : 0, t, MOT.corte > 0 ? .012 : .05);
+  M.o3.n.gain.setTargetAtTime(car ? .75 : .25, t, .2); M.o4.n.gain.setTargetAtTime(car ? .08 : .28, t, .2);
+  M.adm.frequency.setTargetAtTime(500 + rpm*.25, t, .08); M.admG.gain.setTargetAtTime(activo ? (.03 + gas*.16)*(car ? 1 : .8) : 0, t, .08);
+  // nitro: rugido grave y silbido de turbo
+  M.roarG.gain.setTargetAtTime(activo && turbo ? .5 : 0, t, turbo ? .08 : .25); M.roar.frequency.setTargetAtTime(500 + kmh*3, t, .1);
+  M.wh.frequency.setTargetAtTime(1500 + kmh*7 + (turbo ? 900 : 0), t, .12); M.whG.gain.setTargetAtTime(activo ? (car ? .018 : .01)*(.3 + gas*.7)*(turbo ? 2.6 : 1) : 0, t, .1);
+  if (turbo !== MOT.turbo){
+    MOT.turbo = turbo;
+    if (activo){ if (turbo) ruido(.6, 300, 3600, .17); else ruido(.4, 4800, 700, .14); }
+  }
+  // derrape y frenada fuerte: chirrido de neumáticos
+  const frena = (E.frenoAct || 0) > .4 && kmh > 25, derrapa = Math.abs(E.vx) > (car ? 7.5 : 8) && kmh > 40;
+  const slip = frena ? clamp(kmh/130, .35, 1) : derrapa ? .55 : 0;
+  M.sqG.gain.setTargetAtTime(activo ? slip*.1 : 0, t, .05);
+  M.sq.frequency.setTargetAtTime(1250 + kmh*4 + (Math.random() - .5)*140, t, .06);
+  M.q1.frequency.setTargetAtTime(1000 + kmh*3.4, t, .08); M.q2.frequency.setTargetAtTime(1300 + kmh*4.2, t, .08);
+  // petardeos al soltar el acelerador en marcha alta
+  MOT.popT -= dt;
+  if (activo && gas < .1 && !turbo && kmh > 70 && g > 2 && MOT.popT <= 0 && Math.random() < dt*3.5){ MOT.popT = .12; ruido(.07, 2600, 500, car ? .06 : .045); }
+  // viento (se mantiene)
+  if (audio.vg){
+    audio.vg.gain.setTargetAtTime(silencio || !E.jugando ? 0 : (car ? .6 : .25)*Math.min(1, E.v/70)*.12*AJ.vol*AJ.motor, t, .1);
+    audio.vf.frequency.setTargetAtTime(500 + kmh*4, t, .1);
+  }
+}
+window.__sonido = {audio:() => audio, MOT};
+
 /* ---------- Controles ---------- */
 const teclas = {}, dedo = {};
 let mando = null, antesLado = 0, antes = [], mandoBloqueado = false, stickCab = false;
@@ -3037,13 +3136,26 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (MAPA[e.code]) teclas[MAPA[e.code]] = false; });
 /* Táctil: izquierda = volante analógico (arrastra; abajo = frenar, arriba = caballito); derecha = TURBO / FRENO / CABALLITO. El acelerador va solo. */
 const flags = {btnFreno:false, zonaFreno:false, btnCab:false, zonaCab:false};
-const sincronizar = () => { dedo.freno = flags.btnFreno || flags.zonaFreno; dedo.cab = flags.btnCab || flags.zonaCab; };
+const sincronizar = () => { dedo.freno = flags.btnFreno || flags.zonaFreno; dedo.cab = flags.btnCab || flags.zonaCab || !!flags.pedalCab; };
 const vibra = ms => { try{ AJ.vib && navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
 for (const b of document.querySelectorAll('#tactil button')){
   const k = b.dataset.k;
   const pon = v => { b.classList.toggle('on', v); if (k === 'turbo') dedo.turbo = v; else if (k === 'gas') dedo.gas = v; else if (k === 'freno') flags.btnFreno = v; else if (k === 'cab') flags.btnCab = v; sincronizar(); if (v) vibra(12); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pon(true); dedo.auto = true; document.body.classList.remove('conmando'); });
   for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, () => pon(false));
+}
+/* Caballito en el pedal: mantén ACELERAR y desliza el pulgar hacia arriba (analógico: más arriba = más alto) */
+{
+  const g = document.getElementById('tGas'); let id = null, y0 = 0, tick = 0;
+  g.addEventListener('pointerdown', e => { id = e.pointerId; y0 = e.clientY; });
+  g.addEventListener('pointermove', e => {
+    if (e.pointerId !== id || E.vehiculo !== 'moto') return;
+    const s = clamp((y0 - e.clientY - 12)/105, 0, 1);
+    dedo.cabF = s; flags.pedalCab = s > .04; sincronizar();
+    g.style.setProperty('--sl', s.toFixed(3)); g.classList.toggle('sl', flags.pedalCab);
+  });
+  const fin = e => { if (e.pointerId !== id) return; id = null; flags.pedalCab = false; dedo.cabF = null; sincronizar(); g.classList.remove('sl', 'lift'); g.style.setProperty('--sl', 0); };
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) g.addEventListener(ev, fin);
 }
 {
   const z = $('zGiro'), base = $('joyBase'), pun = $('joyDedo');
@@ -3142,7 +3254,7 @@ function jugar(){
   if (E.dist < 1 && !NET.carrera){
     if (dedo.auto && !mando){
       let n = 0; try{ n = +localStorage.getItem('autopista.ayudaT') || 0; localStorage.setItem('autopista.ayudaT', n + 1); }catch(e){}
-      if (n < 4){ const a = $('ayudaT'); a.innerHTML = 'Arrastra a la izquierda para <b>girar</b><br>↓ abajo = <b>frenar</b>' + (E.vehiculo === 'moto' ? ' · ↑ arriba = <b>caballito</b>' : '') + '<br>Mantén <b>ACELERAR</b> a la derecha para ir rápido<br>🔥 TURBO funciona sin acelerar (solo mientras lo pulsas)'; a.classList.add('ver'); setTimeout(() => a.classList.remove('ver'), 5200); }
+      if (n < 4){ const a = $('ayudaT'); a.innerHTML = 'Arrastra a la izquierda para <b>girar</b><br>↓ abajo = <b>frenar</b><br>Mantén <b>ACELERAR</b> a la derecha para ir rápido' + (E.vehiculo === 'moto' ? '<br>👆 Sin soltar, <b>desliza hacia arriba</b> = caballito' : '') + '<br>🔥 TURBO funciona sin acelerar (solo mientras lo pulsas)'; a.classList.add('ver'); setTimeout(() => a.classList.remove('ver'), 5200); }
     } else avisar(mando ? 'MANTÉN R2' : 'MANTÉN ACELERAR', 'para arrancar', '#ffe08a');
   }
 }
@@ -3419,6 +3531,7 @@ function dibujar(dt, s, real){
     $('comboT').textContent = NIVELES[E.nivel].nombre || 'COMBO';
     $('comboF').style.width = clamp(E.tCombo/5*100, 0, 100) + '%';
   }
+  { const gp = $('tGas'), on = esMoto && !E.fin && E.cab > .05; gp.classList.toggle('lift', on); if (on) gp.style.setProperty('--cabc', E.cab > PUNTO - .08 ? '#ff3b2a' : E.cab > .9 ? '#ffc83a' : '#7dff8a'); }
   const medidor = $('cabm'), enAire = esMoto && !E.fin && E.cab > .06;
   medidor.classList.toggle('ver', enAire);
   if (enAire){
