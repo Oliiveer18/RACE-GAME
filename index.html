@@ -297,7 +297,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v22</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v23</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -351,7 +351,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v22 · 11/12 20:53</div>
+<div id="version">v23 · 11/12 20:56</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1898,7 +1898,7 @@ function recibir(m){
     case 'res': NET.resRival = m; mostrarResumen(); break;
     case 't': if (NET.rol === 'invitado') recibirTrafico(m.a); break;
     case 'go': if (NET.rol === 'invitado') comenzarCarrera(); break;
-    case 'llego': if (!NET.terminado) terminar(false); break;
+    case 'llego': r.llego = true; NET.tEl = m.t || 1e9; if (NET.llegue && !NET.terminado) terminar(NET.tYo <= NET.tEl); else if (!NET.llegue) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta'; break;
     case 'adios': perdida('tu amigo salió'); break;
     case 'hola': r.cfg = m.c || null; r.nivel = m.n || 1; aspectoRival(); break;
     case 'p': enviar({k:'q', t:m.t}); break;
@@ -1970,7 +1970,7 @@ function ponerRival(){ if (!NET.rival.mesh) aspectoRival(); }
 /* ----- Carrera ----- */
 function comenzarCarrera(){
   ponerRival();
-  Object.assign(NET, {carrera:true, terminado:false, ganador:null, tEstado:0, tTrafico:0});
+  Object.assign(NET, {carrera:true, terminado:false, ganador:null, tEstado:0, tTrafico:0, llegue:false, tYo:0, tEl:0});
   Object.assign(NET.rival, {s:0, v:0, f:false, llego:false, visto:false, activo:!!NET.conn});
   onPanel(null); $('menu').hidden = true; $('rivalHud').hidden = false;
   reiniciar();
@@ -1996,13 +1996,22 @@ function reaparecer(){
   document.body.classList.remove('n1','n2','n3','rota');
   avisar('¡SIGUE!', 'acelera de nuevo', '#ffe08a');
 }
+// Al cruzar la meta no acaba la carrera: hay que esperar a que llegue también el otro jugador
+function llegarMeta(){
+  if (NET.llegue || NET.terminado) return;
+  NET.llegue = true; NET.tYo = Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000);
+  enviar({k:'llego', t:+NET.tYo.toFixed(2)});
+  if (NET.tEl) return terminar(NET.tYo <= NET.tEl);
+  E.jugando = false; fanfarria(1); vibrar(.8, .8, 250);
+  avisar('🏁 ¡META!', 'esperando a tu amigo…', '#9dffa9');
+  $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(1) + ' s · esperando a tu amigo…';
+}
 function terminar(yo){
   if (NET.terminado) return;
   NET.terminado = true; NET.ganador = yo ? 'yo' : 'el';
-  if (yo) enviar({k:'llego'});
   E.jugando = false; E.fin = false; E.caida = 0;
   vibrar(1, 1, 400); fanfarria(3);
-  const km = (E.dist/1000).toFixed(2), premio = cerrarPartida(true, yo), seg = Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000);
+  const km = (E.dist/1000).toFixed(2), premio = cerrarPartida(true, yo), seg = NET.tYo || Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000);
   NET.premio = premio;
   NET.resYo = {t:+seg.toFixed(1), d:Math.round(E.dist), vm:Math.round(E.dist/seg*3.6), vx:Math.round((NET.maxV || 0)*3.6), ad:E.adelantados, ro:E.roces, cb:E.mejorCombo, ch:NET.choques || 0, mo:E.monedas || 0, nv:nivelPro(), ping:Math.round(NET.ping || 0), g:yo ? 1 : 0};
   enviar(Object.assign({k:'res'}, NET.resYo));
@@ -2077,12 +2086,13 @@ function redTick(dt){
       enviar({k:'t', a});
     }
   }
-  if (!NET.terminado && E.jugando && E.dist >= NET.meta) terminar(true);
+  if (!NET.terminado && !NET.llegue && E.jugando && E.dist >= NET.meta) llegarMeta();
   // Marcador: tú (ámbar) y tu amigo (azul) sobre la pista
   const dif = Math.round(E.dist - r.s), delante = dif >= 0, seg = Math.abs(dif)/Math.max(E.v, 15);
   $('rvPos').textContent = delante ? '1º' : '2º'; $('rvPos').style.color = delante ? '#9dffa9' : '#ff9d8a';
   $('rvTxt').textContent = delante ? '🔵 Amigo a ' + dif + ' m detrás' : '🔵 Amigo a ' + (-dif) + ' m delante';
   $('rvTxt').style.color = delante ? '#9dffa9' : '#ff9d8a';
+  if (NET.llegue) $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(1) + ' s · esperando a tu amigo…'; else if (r.llego) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta';
   const ping = Math.round(NET.ping || 0), pc = ping < 90 ? '#9dffa9' : ping < 180 ? '#ffe08a' : '#ff9d8a';
   $('rvInfo').innerHTML = (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span> · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m';
   $('rvYo').style.left = clamp(E.dist/NET.meta*100, 0, 100) + '%'; $('rvEl').style.left = clamp(r.s/NET.meta*100, 0, 100) + '%';
@@ -2286,7 +2296,7 @@ function limpiarMonedas(){ for (const m of monedas) scene.remove(m.m); monedas.l
 function moverMonedas(dt, jugando){
   if (jugando){
     proxMoneda -= Math.max(E.v, 20)*dt;
-    if (proxMoneda <= 0){
+    if (false && proxMoneda <= 0){   // monedas de la carretera desactivadas
       proxMoneda = 140 + Math.random()*180;
       const s0 = E.dist + 300;
       const libres = [0,1,2,3].filter(i => !coches.some(c => (c.carril === i) && Math.abs(c.s - s0) < 70));
