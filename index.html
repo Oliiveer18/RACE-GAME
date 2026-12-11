@@ -297,7 +297,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v21</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v22</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -351,7 +351,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v21 · 11/12 20:48</div>
+<div id="version">v22 · 11/12 20:53</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1928,16 +1928,22 @@ function aspectoRival(){
   const r0 = NET.rival; r0.susp = null;
   const r = NET.rival, cfg = r.cfg && TIPOS[r.cfg.tipo] ? r.cfg : {tipo:'sedan', pintura:'#2f6fe0', llanta:'', neon:'', placa:'AMIGO'};
   const viejo = r.mesh; if (viejo) scene.remove(viejo);
-  const m = new THREE.Group(), cuerpo = montarJugador(cfg), esM = cfg.tipo === 'moto';
+  const nAntes = neones.length, m = new THREE.Group(), cuerpo = montarJugador(cfg), esM = cfg.tipo === 'moto';
+  for (let i = nAntes; i < neones.length; i++) neones[i].rival = r;   // el neón reactivo del rival sigue SU velocidad, freno y nitro
   // la moto levanta la rueda delantera girando sobre un pivote en la rueda trasera
   const pivote = new THREE.Group(); pivote.position.z = esM ? .72 : 0; cuerpo.position.z = esM ? -.72 : 0; pivote.add(cuerpo); m.add(pivote); r.pivote = pivote;
-  // haz de luz de los faros del rival sobre la carretera (el color que eligió en el taller)
-  if (cfg.fa){ const haz = new THREE.Mesh(luzFaros.geometry, luzFaros.material.clone()); haz.material.color.set(cfg.fa); haz.material.opacity = .3; haz.position.set(0, .045, -13); haz.frustumCulled = false; m.add(haz); } m.add(etiqueta('AMIGO' + (r.nivel ? ' · NIV ' + r.nivel : ''))); m.visible = false; scene.add(m);
+  // haz de los faros (color elegido o blanco cálido) y luz de freno trasera del rival
+  const haz = new THREE.Mesh(luzFaros.geometry, luzFaros.material.clone()); haz.material.color.set(cfg.fa || '#fff2d0'); haz.material.opacity = 0; haz.position.set(0, .045, -13); haz.frustumCulled = false; m.add(haz); r.haz = haz;
+  const TI = TIPOS[cfg.tipo], fm = curvable(new THREE.MeshBasicMaterial({color:0xff2a1c, map:texLuz, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
+  const fz = TI.l/2 + .12; r.fm = fm;
+  for (const x of (esM ? [0] : [-1, 1].map(s => s*(TI.w - .3)))){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(esM ? .9 : 1.5, esM ? .7 : .9), fm); pl.position.set(x, esM ? .9 : (TIPOS[cfg.tipo].l > 4.6 ? 1.0 : .86), fz); pl.frustumCulled = false; m.add(pl); }
   r.mesh = m; r.cuerpo = cuerpo;
 }
 // Efectos del rival: llama del nitro, petardeos con el color de sus llamas, humo al frenar y caballito
 function efectosRival(r, dt, z){
   const esM = r.cfg && r.cfg.tipo === 'moto', pe = r.cfg && r.cfg.pe != null ? r.cfg.pe : .4, k = .3 + pe*.9;
+  if (r.fm) r.fm.opacity = suave(r.fm.opacity, r.fr ? 1 : .3, 14, dt);
+  if (r.haz) r.haz.material.opacity = FX.haz*.6;
   r.cabS = suave(r.cabS || 0, esM ? clamp(r.cb || 0, 0, 1.3) : 0, 10, dt);
   if (r.pivote) r.pivote.rotation.x = r.cabS;
   if (!NET.carrera || r.f) return;
@@ -2569,7 +2575,7 @@ const OP_KIT = [[0,'Original',1],[1,'Sport',8],[2,'Extremo',16]];
 const OP_LLAMAS = [['','Sin llamas',1],['#ff8a1a','Naranja',9],['#4ab8ff','Azul',13],['#c06bff','Morada',17]];
 const OP_ESCAPE = [['','De serie',1],['dep','Deportivo',4],['doble','Doble salida',8],['cuad','Cuadrado',12],['gran','Gran calibre',16],['tit','Titanio quemado',20],['cent','Central competición',24]];
 const OP_ESCAPE_M = [['','De serie',1],['cor','Corto',4],['alto','Alto lateral',9],['dob','Doble',14],['tit','Titanio',19],['mega','Megáfono',24]];
-const OP_MODO = [['fijo','Fijo',1],['pulso','Pulso',4],['arco','Arcoíris',10]];
+const OP_MODO = [['fijo','Fijo',1],['pulso','Pulso',4],['degr','Degradado',6],['resp','Respiración',8],['arco','Arcoíris',10],['chase','Persecución',13],['reac','Reactivo',17]];
 const OP_ALTURA = [[-1,'Baja',6],[0,'Normal',1],[1,'Elevada',1]];
 const ESTILO_BASE = {pintura:'', acabado:'brillo', vi:'', vc:'#ffffff', ll:'', di:'disco', ti:'normal', al:'', kt:0, ne:'', mo:'fijo', fa:'', fl:'', es:'', h:0};
 function est(id){
@@ -2605,20 +2611,35 @@ const PROP_MOTO = {brillo:[.45,.3], mate:[.92,0], metal:[.22,.85], perla:[.15,.6
 const neones = [];
 const enEscena = (o) => { while (o.parent) o = o.parent; return o === scene; };
 function crearNeon(w, l, color, modo){
-  const g = new THREE.Group();
+  const g = new THREE.Group(), esM = w < 1, adit = (c, o) => curvable(new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:o, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
+  // charco de luz en el suelo (dos capas) que se alarga con la velocidad
   const matP = curvable(new THREE.MeshBasicMaterial({color, map:texLuz, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(w*3.4, l*1.6).rotateX(-Math.PI/2), matP); pool.position.y = .05; pool.frustumCulled = false; g.add(pool);
+  const pool2 = new THREE.Mesh(new THREE.PlaneGeometry(w*2.3, l*1.05).rotateX(-Math.PI/2), matP); pool2.position.y = .055; pool2.frustumCulled = false; g.add(pool2);
+  // tubos de neón con núcleo brillante y halo
+  const T = (an, al, h) => [[caja(an,al,l*.8), '#ffffff', -w*.96,h,0], [caja(an,al,l*.8), '#ffffff', w*.96,h,0], [caja(w*1.9,al,an), '#ffffff', 0,h,l*.46], [caja(w*1.9,al,an), '#ffffff', 0,h,-l*.46]];
   const matT = curvable(new THREE.MeshBasicMaterial({color, vertexColors:true, fog:false}));
-  const tira = new THREE.Mesh(unir([[caja(.05,.035,l*.8), '#ffffff', -w*.96,.17,0], [caja(.05,.035,l*.8), '#ffffff', w*.96,.17,0], [caja(w*1.9,.035,.05), '#ffffff', 0,.17,l*.46], [caja(w*1.9,.035,.05), '#ffffff', 0,.17,-l*.46]]), matT);
-  tira.frustumCulled = false; g.add(tira);
-  neones.push({g, mats:[matP, matT], pool:matP, base:new THREE.Color(color), modo:modo || 'fijo'});
+  const tira = new THREE.Mesh(unir(T(.05,.035,.17)), matT); tira.frustumCulled = false; g.add(tira);
+  const matH = adit(color, .3), halo = new THREE.Mesh(unir(T(.22,.16,.17)), matH); halo.frustumCulled = false; g.add(halo);
+  // aros luminosos en los pasos de rueda (solo coches)
+  const matR = adit(color, .6);
+  if (!esM) for (const s of [-1, 1]) for (const zz of [-l*.31, l*.31]){ const r = new THREE.Mesh(new THREE.TorusGeometry(.43, .022, 6, 30).rotateY(Math.PI/2), matR); r.position.set(s*(w + .02), .34, zz); r.frustumCulled = false; g.add(r); }
+  const pos = tira.geometry.attributes.position, u = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) u[i] = Math.atan2(pos.getX(i)/(w*.96), pos.getZ(i)/(l*.46))/(Math.PI*2) + .5;
+  neones.push({g, mats:[matP, matT, matH, matR], pools:[pool, pool2], base:new THREE.Color(color), modo:modo || 'fijo', col:tira.geometry.attributes.color, u, degr:false});
   return g;
 }
-const _c = new THREE.Color();
-function colorNeon(base, modo, t, out){
+const _c = new THREE.Color(), _c2 = new THREE.Color(), ROJO_N = new THREE.Color('#ff2a2a'), BLANCO_N = new THREE.Color('#ffffff');
+function colorNeon(base, modo, t, out, st){
   out.copy(base); let k = 1;
   if (modo === 'pulso') k = .5 + .5*Math.sin(t*4.5);
+  else if (modo === 'resp') k = .3 + .7*(.5 + .5*Math.sin(t*1.5));
   else if (modo === 'arco') out.setHSL((t*.12) % 1, 1, .55);
+  else if (modo === 'reac' && st){
+    k = .55 + clamp(st.v/110, 0, .45);
+    if (st.freno){ out.lerp(ROJO_N, .85); k = 1; }
+    else if (st.turbo){ out.lerp(BLANCO_N, .8); k = 1; }
+  }
   return k;
 }
 function neonCabina(color){
@@ -2642,8 +2663,18 @@ function animarLuces(){
   for (let i = neones.length - 1; i >= 0; i--){
     const n = neones[i];
     if (!enEscena(n.g)){ neones.splice(i, 1); continue; }
-    const k = colorNeon(n.base, n.modo, t, _c);
-    n.mats[0].color.copy(_c); n.mats[0].opacity = .9*(.35 + .65*k); n.mats[1].color.copy(_c).multiplyScalar(.35 + .65*k);
+    const rv = n.rival, st = rv ? {v:rv.v || 0, turbo:!!rv.tb, freno:!!rv.fr} : {v:E.v || 0, turbo:!!E.turboOn, freno:(E.frenoAct || 0) > .4};
+    const k = colorNeon(n.base, n.modo, t, _c, st), kk = .35 + .65*k;
+    n.mats[0].color.copy(_c); n.mats[0].opacity = .9*kk;
+    n.mats[2].color.copy(_c); n.mats[2].opacity = .3*kk; n.mats[3].color.copy(_c); n.mats[3].opacity = .6*kk;
+    const alarga = 1 + clamp(st.v/70, 0, 1.2)*.9; for (const p of n.pools) p.scale.z = alarga;
+    if (n.modo === 'degr'){
+      if (!n.degr){ n.degr = true; _c2.copy(n.base).offsetHSL(.45, 0, 0); for (let i = 0; i < n.u.length; i++){ const w = n.u[i] < .5 ? n.u[i]*2 : 2 - n.u[i]*2; n.col.setXYZ(i, n.base.r + (_c2.r - n.base.r)*w, n.base.g + (_c2.g - n.base.g)*w, n.base.b + (_c2.b - n.base.b)*w); } n.col.needsUpdate = true; }
+      n.mats[1].color.setRGB(1, 1, 1).multiplyScalar(kk);
+    } else if (n.modo === 'chase'){
+      for (let i = 0; i < n.u.length; i++){ const v = Math.pow(.5 + .5*Math.cos((n.u[i]*3 - t*.7)*Math.PI*2), 3)*.85 + .15; n.col.setXYZ(i, v, v, v); } n.col.needsUpdate = true;
+      n.mats[1].color.copy(_c);
+    } else n.mats[1].color.copy(_c).multiplyScalar(kk);
   }
   const e = est(idActivo());
   const hay = !!e.ne;
