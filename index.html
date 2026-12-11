@@ -127,6 +127,7 @@ body.enmenu #tactil,body.enmenu #hud,body.enmenu #cabm,body.enmenu #combo{visibi
 </div>
 
 <style>
+#version{position:fixed;left:8px;bottom:6px;z-index:40;font:800 11px/1 'Exo 2',system-ui;color:#fff;background:#000a;padding:4px 7px;border-radius:6px;pointer-events:none;letter-spacing:.5px}
 #bOnline{display:block;margin:8px auto 0;padding:11px 16px;border-radius:12px;background:#140d0acc;border:2px solid var(--acento);font-weight:800;font-size:14px}
 #menu.pausa #bOnline{display:none}
 #online{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,8,5,.92);text-align:center;overflow:auto}
@@ -147,7 +148,7 @@ body.cabina #rivalHud{top:calc(env(safe-area-inset-top) + 108px)}
 </style>
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v2</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v3</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -199,6 +200,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
+<div id="version">v3 · 11/12 18:58</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
