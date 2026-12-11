@@ -281,7 +281,7 @@ body.enmenu #mon{visibility:hidden}
   <div id="gTop"><button id="gCerrar">◀ VOLVER</button><div id="gCab">NIVEL <b id="gNivel">1</b> · 🪙 <b id="gMonedas">0</b><div id="gXp"><i id="gXpb"></i></div></div></div>
   <div id="gVista"></div>
   <div id="gPanel">
-  <div id="gTabs"><button data-t="coches">🚗 Vehículos</button><button data-t="mejoras">🔧 Rendim.</button><button data-t="aspecto">🎨 Aspecto</button><button data-t="neones">💡 Neones</button><button data-t="misiones">🎯 Misiones</button><button data-t="perfil">📊 Perfil</button></div>
+  <div id="gTabs"><button data-t="coches"><svg viewBox="0 0 20 20"><path d="M2.5 13.5l1.4-4.6A2 2 0 0 1 5.8 7.5h8.4a2 2 0 0 1 1.9 1.4l1.4 4.6M2.5 13.5h15v3h-15z"/><circle cx="6" cy="16.5" r=".6"/><circle cx="14" cy="16.5" r=".6"/></svg><span>Garaje</span></button><button data-t="mejoras"><svg viewBox="0 0 20 20"><path d="M14.5 3a4 4 0 0 0-3.7 5.4L3 16.2 4.8 18l7.8-7.8A4 4 0 0 0 18 6.5l-2.4 2.4-2-.5-.5-2 2.4-2.4A4 4 0 0 0 14.5 3z"/></svg><span>Rendim.</span></button><button data-t="aspecto"><svg viewBox="0 0 20 20"><path d="M10 2.5c3 4 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5 5-9z"/></svg><span>Aspecto</span></button><button data-t="neones"><svg viewBox="0 0 20 20"><path d="M11 2L4 11h5l-1 7 8-10h-5z"/></svg><span>Neones</span></button><button data-t="misiones"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/><circle cx="10" cy="10" r=".8" fill="currentColor"/></svg><span>Misiones</span></button><button data-t="perfil"><svg viewBox="0 0 20 20"><path d="M4 17V9M10 17V3M16 17v-6"/></svg><span>Perfil</span></button></div>
   <div id="gCuerpo"></div>
   <div id="gAviso"></div>
   </div>
@@ -290,7 +290,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v12</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v13</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -344,7 +344,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v12 · 11/12 20:01</div>
+<div id="version">v13 · 11/12 20:05</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -378,6 +378,60 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
 </div>
 </div>
 
+
+<style>
+/* ===== Sistema de diseño PRO: cristal, tipografía deportiva, acento dinámico ===== */
+:root{--fuente:'Avenir Next Condensed','DIN Condensed','Barlow Condensed','Roboto Condensed','Arial Narrow',system-ui,sans-serif;--ga:#37d6ff;--vidrio:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));--filo:rgba(255,255,255,.16)}
+#titulo,#jugar,.tn,#gTabs button,#eleccion b,.rend b,.perfil b,#gCab,#gCuerpo h4,#resumen b{font-family:var(--fuente);letter-spacing:.5px}
+#titulo{font-size:44px;background:linear-gradient(180deg,#fff 20%,#ffd9a0 70%,#ff9a3a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #3a1608) drop-shadow(0 0 18px #ff9a3a66)}
+#titulo em{font-size:52px;background:linear-gradient(180deg,#fff2b0,#ffc83a 60%,#ff8a00);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #5a3a00) drop-shadow(0 0 20px #ffc83a77)}
+#jugar{font-family:var(--fuente);font-size:28px;letter-spacing:2px;border-radius:14px;border:1px solid #ffd9a088;background:linear-gradient(180deg,#ff6a3a,#ff3b2a 55%,#c4200f);box-shadow:0 0 0 3px #ff3b2a33,0 8px 26px #ff3b2a99,inset 0 2px 0 #ffffff66;animation:pulsoJugar 2.2s ease-in-out infinite}
+@keyframes pulsoJugar{0%,100%{box-shadow:0 0 0 3px #ff3b2a33,0 8px 26px #ff3b2a88,inset 0 2px 0 #ffffff66}50%{box-shadow:0 0 0 7px #ff3b2a22,0 8px 36px #ff3b2acc,inset 0 2px 0 #ffffff66}}
+#bAjustes,#bGaraje,#bOnline,#bDirecto{background:var(--vidrio);border:1px solid var(--filo);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 16px #0006,inset 0 1px 0 #ffffff22;font-family:var(--fuente);letter-spacing:1px}
+#eleccion button{background:var(--vidrio);border:1px solid var(--filo);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px}
+#eleccion button.sel{background:linear-gradient(180deg,#ffd75a,#ffb21a);color:#241406;border-color:#fff;box-shadow:0 0 22px #ffc83a77}
+#prCab{background:var(--vidrio);border:1px solid var(--filo);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* Garaje */
+#gPanel{background:linear-gradient(180deg,rgba(24,27,40,.90),rgba(8,9,14,.97));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid var(--filo);box-shadow:0 -10px 40px #000b,0 -1px 0 var(--ga)}
+#gTabs{gap:5px}
+#gTabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px;padding:7px 4px 6px;background:var(--vidrio);border:1px solid var(--filo);border-radius:12px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#fffc}
+#gTabs button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#gTabs button.sel{background:linear-gradient(180deg,var(--ga),color-mix(in srgb,var(--ga) 60%,#000));color:#06121a;border-color:#fff8;box-shadow:0 0 18px color-mix(in srgb,var(--ga) 60%,transparent)}
+#gCuerpo button{background:linear-gradient(180deg,#ffd75a,#ffb21a);box-shadow:inset 0 1px 0 #fff9,0 3px 10px #0006;font-family:var(--fuente);letter-spacing:.8px;font-size:14px}
+#gCuerpo button.no{background:linear-gradient(180deg,#6a4a3e,#4d3228);color:#fffb}
+#gCuerpo button.eq{background:linear-gradient(180deg,#38a352,#256f39);color:#fff}
+#gCuerpo .chips button,#gCuerpo .presets button{background:var(--vidrio);border:1px solid var(--filo);color:#fff;box-shadow:none}
+#gCuerpo .chips button.sel{background:linear-gradient(180deg,var(--ga),color-mix(in srgb,var(--ga) 60%,#000));color:#06121a;border-color:#fff9;box-shadow:0 0 14px color-mix(in srgb,var(--ga) 50%,transparent)}
+#gCuerpo h4{color:var(--ga);letter-spacing:2px;font-size:12px;display:flex;align-items:center;gap:8px}
+#gCuerpo h4::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--filo),transparent)}
+.tarjeta{grid-template-columns:104px 1fr auto;gap:4px 12px;background:var(--vidrio);border:1px solid var(--filo);border-radius:16px;padding:9px;box-shadow:0 6px 18px #0005,inset 0 1px 0 #ffffff1a;transition:transform .15s,border-color .2s}
+.tarjeta:active{transform:scale(.985)}
+.tarjeta.sel{border-color:var(--ga);box-shadow:0 0 0 1px var(--ga),0 6px 22px color-mix(in srgb,var(--ga) 35%,transparent)}
+.tarjeta .mini{grid-row:1/span 2;width:104px;height:66px;object-fit:contain;border-radius:10px;background:radial-gradient(ellipse at 50% 85%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%),linear-gradient(180deg,#1b1f2c,#0c0e15)}
+.tarjeta .tinfo{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tarjeta .tn{font-size:16px;flex-wrap:wrap;display:flex;align-items:center;gap:7px}
+.tarjeta .clase{font:900 12px var(--fuente);padding:1px 7px;border-radius:6px;background:var(--ga);color:#06121a;letter-spacing:1px}
+.tarjeta .barras{grid-template-columns:34px 1fr 38px}
+.tarjeta .barras i{height:5px}
+.tarjeta .barras i b{background:linear-gradient(90deg,var(--ga),#fff)}
+.tarjeta .barras em{font-style:normal;font-size:10px;font-weight:800;text-align:right;color:#fffc}
+.tarjeta>button{grid-column:3;grid-row:1/span 2}
+.fila,.perfil div{background:var(--vidrio);border:1px solid var(--filo);border-radius:14px}
+.pips u{height:6px;border-radius:3px}.pips u.on{background:var(--ga);box-shadow:0 0 8px var(--ga)}
+.rend b{font-size:46px;background:linear-gradient(180deg,#fff,var(--ga));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.rend b.sube{animation:subePop .7s ease-out}
+@keyframes subePop{0%{transform:scale(1)}30%{transform:scale(1.35);filter:drop-shadow(0 0 14px var(--ga))}100%{transform:scale(1)}}
+.rbar i b,.barras i b{background:linear-gradient(90deg,var(--ga),#fff)}
+.dl{display:inline-block;margin:2px 3px 0 0;padding:1px 6px;border-radius:6px;background:#2fbf5a33;color:#7dffa0;font-weight:900;font-size:11px;border:1px solid #2fbf5a66}
+.dl.m{background:#ff5a3a22;color:#ff9a86;border-color:#ff5a3a55}
+#gTop button,#gCab{font-family:var(--fuente);letter-spacing:.8px}
+#gTop button{background:var(--vidrio);border:1px solid var(--filo);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#gXp i{background:linear-gradient(90deg,var(--ga),#fff)!important}
+#ajustes{background:rgba(8,9,14,.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+#ajustes .caja{background:var(--vidrio);border:1px solid var(--filo);border-radius:20px;padding:18px 18px 16px}
+#ajustes h2{font-family:var(--fuente);letter-spacing:3px}
+#confeti{position:fixed;inset:0;z-index:80;pointer-events:none}
+</style>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -2097,6 +2151,7 @@ function cerrarPartida(online, ganada){
   revisarLogros(notas);
   guardarPro();
   if (sube) fanfarria(3);
+  if (sube || (online && ganada) || notas.length) setTimeout(() => confeti(sube ? 160 : 110), 350);
   pintarCabecera();
   return {xp, monedas, notas};
 }
@@ -2148,14 +2203,16 @@ let pestana = 'coches';
 const barra = (v, max) => '<i><b style="width:' + Math.min(100, v/max*100) + '%"></b></i>';
 function htmlCoches(){
   return GARAJE.map(c => {
-    const pos = poseido(c.id), s = pos ? statsDe(c.id) : {vmax:c.base.vmax, acel:c.base.acel, giro:c.base.giro};
+    const pos = poseido(c.id), s = statsDe(c.id), pi = nivelRend(s);
     const equipado = c.tipo === 'moto' ? (E.vehiculo === 'moto' && PRO.ultimaMoto === c.id) : (E.vehiculo !== 'moto' && PRO.ultimoCoche === c.id);
     const bloq = nivelPro() < c.nivel;
     const boton = pos ? (equipado ? '<button class="eq" disabled>EQUIPADO</button>' : '<button data-act="usar" data-id="' + c.id + '">USAR</button>')
-      : bloq ? '<button disabled>🔒 NIVEL ' + c.nivel + '</button>'
-      : '<button data-act="comprar" data-id="' + c.id + '"' + (PRO.monedas < c.precio ? ' class="no"' : '') + '>COMPRAR 🪙' + num.format(c.precio) + '</button>';
-    return '<div class="tarjeta' + (equipado ? ' sel' : '') + '" data-act="ver" data-id="' + c.id + '"><div class="tn">' + c.nombre + '<small>' + c.nota + '</small></div>'
-      + '<div class="barras"><span>VEL</span>' + barra(s.vmax, 120) + '<span>ACEL</span>' + barra(s.acel, 50) + '<span>GIRO</span>' + barra(s.giro, 1.5) + '</div>' + boton + '</div>';
+      : bloq ? '<button disabled>🔒 NIV ' + c.nivel + '</button>'
+      : '<button data-act="comprar" data-id="' + c.id + '"' + (PRO.monedas < c.precio ? ' class="no"' : '') + '>🪙 ' + num.format(c.precio) + '</button>';
+    let img = ''; try{ img = miniatura(c.id); }catch(e){}
+    const fila = (n, v, max, txt) => '<span>' + n + '</span>' + barra(v, max) + '<em>' + txt + '</em>';
+    return '<div class="tarjeta' + (equipado ? ' sel' : '') + '" data-act="ver" data-id="' + c.id + '"><img class="mini" alt="" src="' + img + '"><div class="tinfo"><div class="tn">' + c.nombre + '<span class="clase">' + claseDe(pi) + '</span></div>'
+      + '<div class="barras">' + fila('VEL', s.vmax, 120, Math.round(s.vmax*3.6)) + fila('ACEL', s.acel, 50, s.acel.toFixed(0)) + fila('GIRO', s.giro, 1.5, s.giro.toFixed(2)) + '</div></div>' + boton + '</div>';
   }).join('');
 }
 function htmlMisiones(){
@@ -2178,6 +2235,7 @@ function pintarGaraje(){
   pintarCabecera();
   document.querySelectorAll('#gTabs button').forEach(b => b.classList.toggle('sel', b.dataset.t === pestana));
   $('gCuerpo').innerHTML = pestana === 'coches' ? htmlCoches() : pestana === 'mejoras' ? htmlMejoras() : pestana === 'aspecto' ? htmlAspecto() : pestana === 'neones' ? htmlNeones() : pestana === 'misiones' ? htmlMisiones() : htmlPerfil();
+  const rb = document.querySelector('#gCuerpo .rend b'); if (rb){ const v = +rb.textContent, id = idActivo(); window.__pi = window.__pi || {}; const antes = window.__pi[id]; window.__pi[id] = v; if (antes !== undefined && antes !== v){ rb.classList.add('sube'); const t0 = performance.now(); (function f(t){ const k = Math.min(1, (t - t0)/600); rb.textContent = Math.round(antes + (v - antes)*k); if (k < 1) requestAnimationFrame(f); })(t0); } }
   const ip = $('inPlaca'); if (ip) ip.addEventListener('input', () => { ip.value = ip.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); PRO.placa = ip.value || 'AUTOPISTA'; guardarPro(); reconstruirExterior(); });
 }
 function equipar(id){
@@ -2195,7 +2253,7 @@ function accionGaraje(e){
   else if (act === 'comprar'){
     const c = GARAJE.find(x => x.id === id);
     if (PRO.monedas < c.precio || nivelPro() < c.nivel) return avisarGaraje('No tienes monedas suficientes');
-    PRO.monedas -= c.precio; PRO.poseidos[id] = [0,0,0,0,0,0,0,0]; const notas = []; revisarLogros(notas); equipar(id); fanfarria(1);
+    PRO.monedas -= c.precio; PRO.poseidos[id] = [0,0,0,0,0,0,0,0]; const notas = []; revisarLogros(notas); equipar(id); fanfarria(1); confeti(80);
     avisarGaraje('¡Comprado! ' + c.nombre + (notas.length ? ' · ' + notas[0] : ''));
   }
   else if (act === 'mejorar'){
@@ -2442,9 +2500,9 @@ const nomPieza = (pz, nv) => (pz.nom && pz.nom[nv]) || ('Nivel ' + nv);
 function deltas(id, i){
   const p = piezasDe(id), q = p.slice(); q[i]++;
   const a = statsDe(id, p), b = statsDe(id, q), d = [];
-  const f = (n, x, y, esc) => { const v = (y - x)/x*100; if (Math.abs(v) >= .4) d.push(n + ' +' + (esc ? v.toFixed(0) : v.toFixed(0)) + '%'); };
+  const f = (n, x, y, esc) => { const v = (y - x)/x*100; if (Math.abs(v) >= .4) d.push('<span class="dl' + (v < 0 ? ' m' : '') + '">' + n + ' ' + (v > 0 ? '+' : '') + v.toFixed(0) + '%</span>'); };
   f('VEL', a.vmax, b.vmax); f('ACEL', a.acel, b.acel); f('AGARRE', a.giro, b.giro); f('TURBO', a.turbo, b.turbo); f('FRENO', a.freno, b.freno);
-  if (i === 4) d.push(q[4] >= 5 ? 'ESCUDO' : 'CHOQUE −'); return d.join(' · ');
+  if (i === 4) d.push('<span class="dl">' + (q[4] >= 5 ? 'ESCUDO' : 'CHOQUE −') + '</span>'); return d.join('');
 }
 function htmlMejoras(){
   const id = idActivo(), c = GARAJE.find(x => x.id === id), p = piezasDe(id), s = statsDe(id), pi = nivelRend(s), e = est(id);
@@ -2619,6 +2677,7 @@ function salaFrame(dt, enT){
   // Color de acento: el del neón del vehículo
   const e = est(idActivo()); acentoMeta.set(e.ne && e.mo !== 'arco' ? e.ne : (e.mo === 'arco' ? new THREE.Color().setHSL((E.reloj*.12) % 1, 1, .55) : 0x4aa8ff));
   acento.lerp(acentoMeta, 1 - Math.exp(-4*dt));
+  if (ticTrav > .2) document.documentElement.style.setProperty('--ga', '#' + acento.getHexString());
   salaFlash = Math.max(0, salaFlash - dt*1.8); salaScan = Math.max(0, salaScan - dt*.9);
   matAnillo.color.copy(acento).multiplyScalar(.7 + salaFlash*1.4);
   matPared.color.copy(acento).lerp(metaCol.set(0xffffff), .35).multiplyScalar(.9 + salaFlash*.5);
@@ -2661,6 +2720,60 @@ function camaraTaller(dt, esMoto){
     tx += (f.tx - tx)*w; ty += (f.ty - ty)*w; tz += (f.tz - tz)*w;
   }
   camera.position.set(E.x + x, y, z); camera.lookAt(E.x + tx, ty, tz);
+}
+
+
+/* ---------- Miniaturas 3D de los vehículos para las tarjetas del garaje ---------- */
+const miniCache = {};
+let miniRT = null, miniScene = null, miniCam = null, miniCV = null, miniSombra = null;
+function miniatura(id){
+  const c = GARAJE.find(x => x.id === id); if (!c) return '';
+  const cfg = {...configCoche(id), ne:'', fl:''}, clave = id + JSON.stringify(cfg);
+  if (miniCache[clave]) return miniCache[clave];
+  const W = 260, H = 164;
+  if (!miniRT){
+    miniRT = new THREE.WebGLRenderTarget(W, H, {samples:4}); miniRT.texture.colorSpace = THREE.SRGBColorSpace;
+    miniScene = new THREE.Scene();
+    miniScene.add(new THREE.HemisphereLight(0xcfd8ff, 0x15151c, 1.2));
+    const k = new THREE.DirectionalLight(0xfff1de, 2.8); k.position.set(-6, 8, 2); miniScene.add(k);
+    const r = new THREE.DirectionalLight(0x7fb8ff, 1.7); r.position.set(6, 3, 12); miniScene.add(r);
+    miniCam = new THREE.PerspectiveCamera(28, W/H, .1, 80);
+    miniCV = document.createElement('canvas'); miniCV.width = W; miniCV.height = H;
+    const t = lienzoSala(64, 64, (g, w, h) => { const q = g.createRadialGradient(w/2, h/2, 2, w/2, h/2, w/2); q.addColorStop(0, 'rgba(0,0,0,.65)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+    miniSombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, fog:false}));
+    miniSombra.position.set(0, .01, 3); miniScene.add(miniSombra);
+  }
+  const g = montarJugador(cfg), L = c.tipo === 'moto' ? 2.1 : ((TIPOS[c.tipo] || {}).l || 4.4);
+  g.position.set(0, 0, 3); miniScene.add(g);
+  miniSombra.scale.set(L*1.5, 1, L*.8);
+  const R = c.tipo === 'moto' ? 4.5 : L*1.5 + 2.0, a = .72;
+  miniCam.position.set(Math.sin(a)*R, R*.27, 3 - Math.cos(a)*R); miniCam.lookAt(0, c.tipo === 'moto' ? .75 : .6, 3);
+  const prev = {c:renderer.getClearColor(new THREE.Color()), a:renderer.getClearAlpha(), cam:camera.layers.mask};
+  renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(miniRT); renderer.clear(); renderer.render(miniScene, miniCam); renderer.setRenderTarget(null); renderer.setClearColor(prev.c, prev.a);
+  miniScene.remove(g);
+  const buf = new Uint8Array(W*H*4); renderer.readRenderTargetPixels(miniRT, 0, 0, W, H, buf);
+  const im = new ImageData(W, H);
+  for (let y = 0; y < H; y++) im.data.set(buf.subarray((H - 1 - y)*W*4, (H - y)*W*4), y*W*4);
+  miniCV.getContext('2d').putImageData(im, 0, 0);
+  return miniCache[clave] = miniCV.toDataURL('image/png');
+}
+const claseDe = (pi) => pi < 260 ? 'D' : pi < 400 ? 'C' : pi < 540 ? 'B' : pi < 680 ? 'A' : pi < 820 ? 'S' : 'S+';
+
+/* ---------- Confeti de celebración ---------- */
+function confeti(n = 110){
+  let cv = document.getElementById('confeti');
+  if (!cv){ cv = document.createElement('canvas'); cv.id = 'confeti'; document.body.appendChild(cv); }
+  const dpr = Math.min(devicePixelRatio, 2); cv.width = innerWidth*dpr; cv.height = innerHeight*dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cols = ['#ffc83a', '#ff3b2a', '#37d6ff', '#ff2bd6', '#7dffa0', '#ffffff'];
+  const ps = Array.from({length:n}, () => ({x:innerWidth/2 + (Math.random() - .5)*80, y:innerHeight*.62, vx:(Math.random() - .5)*620, vy:-Math.random()*760 - 200, r:Math.random()*6.28, vr:(Math.random() - .5)*14, w:6 + Math.random()*6, h:3 + Math.random()*4, c:cols[(Math.random()*cols.length) | 0]}));
+  let t0 = performance.now(), ult = t0;
+  (function f(t){
+    const dt = Math.min(.05, (t - ult)/1000); ult = t; g.clearRect(0, 0, innerWidth, innerHeight);
+    const vida = (t - t0)/1000;
+    for (const p of ps){ p.vy += 1500*dt; p.vx *= 1 - .9*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.r += p.vr*dt;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.max(0, 1 - Math.max(0, vida - 1.6)/.9); g.fillStyle = p.c; g.fillRect(-p.w/2, -p.h/2, p.w, p.h); g.restore(); }
+    if (vida < 2.6) requestAnimationFrame(f); else g.clearRect(0, 0, innerWidth, innerHeight);
+  })(t0);
 }
 
 const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1};
