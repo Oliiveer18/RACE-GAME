@@ -3571,6 +3571,7 @@ function dibujar(dt, s, real){
     $('comboT').textContent = NIVELES[E.nivel].nombre || 'COMBO';
     $('comboF').style.width = clamp(E.tCombo/5*100, 0, 100) + '%';
   }
+  { const v = $('version'); if (v) v.style.visibility = E.jugando && !E.vistaMenu ? 'hidden' : ''; }   // la versión solo se ve en los menús
   { const gp = $('tGas'), on = esMoto && !E.fin && E.cab > .05; gp.classList.toggle('lift', on); if (on) gp.style.setProperty('--cabc', E.cab > PUNTO - .08 ? '#ff3b2a' : E.cab > .9 ? '#ffc83a' : '#7dff8a'); }
   const medidor = $('cabm'), enAire = esMoto && !E.fin && E.cab > .06;
   medidor.classList.toggle('ver', enAire);
