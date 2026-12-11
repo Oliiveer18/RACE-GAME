@@ -290,7 +290,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v11</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v12</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -344,7 +344,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v11 · 11/12 19:54</div>
+<div id="version">v12 · 11/12 20:01</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -916,11 +916,13 @@ const TOPES = {
   super:    {c:[.785,-1.85,-.4], t:[1.15,.1,.8],     m:[.795,1.6,2.2]},
 };
 const TRAS = {sedan:{y:.92,z:1.95}, hatch:{y:1.45,z:.95}, muscle:{y:.93,z:2.2}, suv:{y:1.83,z:1.75}, deportivo:{y:.82,z:2.0}, super:{y:.8,z:2.05}};
-const discoOscuro = new THREE.CylinderGeometry(.21,.21,.05,10), aroLlanta = new THREE.TorusGeometry(.2,.024,5,12).rotateY(Math.PI/2), cuboLlanta = new THREE.CylinderGeometry(.06,.06,.07,8);
+const discoOscuro = new THREE.CylinderGeometry(.21,.21,.04,24), aroLlanta = new THREE.TorusGeometry(.2,.026,6,28).rotateY(Math.PI/2), cuboLlanta = new THREE.CylinderGeometry(.06,.06,.07,12);
+const ruedaJ = new THREE.CylinderGeometry(.34,.34,.26,20), llantaJ = new THREE.CylinderGeometry(.22,.22,.06,20), arcoRueda = new THREE.CylinderGeometry(.41,.41,.02,20), pinzaGeo = null;
+const escapeGeo = new THREE.CylinderGeometry(.055,.05,.16,12).rotateX(Math.PI/2), escapeIn = new THREE.CylinderGeometry(.04,.04,.17,10).rotateX(Math.PI/2);
 function piezasLlanta(p, color, diseno, x, y, zc, s){
   const cx = x + s*.14;
-  if (!diseno || diseno === 'disco'){ p.push([llantaGeo, color, cx, y, zc, 0,0,Math.PI/2]); return; }
-  p.push([discoOscuro, '#0b0b0c', cx - s*.005, y, zc, 0,0,Math.PI/2], [aroLlanta, color, cx + s*.02, y, zc]);
+  if (!diseno || diseno === 'disco'){ p.push([llantaJ, color, cx, y, zc, 0,0,Math.PI/2], [aroLlanta, '#d8dbe2', cx + s*.032, y, zc]); return; }
+  p.push([discoOscuro, '#73767e', cx - s*.005, y, zc, 0,0,Math.PI/2], [caja(.07,.1,.13), '#d4201c', cx - s*.012, y + .1, zc - .09], [aroLlanta, color, cx + s*.02, y, zc]);
   const n = diseno === 'turbina' ? 4 : 3, an = diseno === 'turbina' ? .028 : .045;
   for (let k = 0; k < n; k++) p.push([caja(.03,.4,an), color, cx + s*.025, y, zc, k*Math.PI/n, 0, 0]);
   p.push([cuboLlanta, color, cx + s*.03, y, zc, 0,0,Math.PI/2]);
@@ -946,13 +948,57 @@ function estiloExtra(J, tipo, col, w, l, z, p){
   }
 }
 
+const DET = {
+  sedan:    {yb:.92, z0:-.95, z1:1.55, yl:.8,  ca:.84},
+  hatch:    {yb:.9,  z0:-.75, z1:1.85, yl:.8,  ca:.84},
+  muscle:   {yb:.94, z0:-.5,  z1:1.7,  yl:.82, ca:.84, capo:true, esc:2},
+  suv:      {yb:1.1, z0:-1.0, z1:2.3,  yl:.96, ca:1.0},
+  deportivo:{yb:.84, z0:-.6,  z1:1.5,  yl:.72, ca:.76, esc:2, dif:true, barra:true},
+  super:    {yb:.78, z0:-.4,  z1:1.6,  yl:.66, ca:.7,  esc:4, dif:true, barra:true, tomas:true},
+};
+const CROMO = '#b4b9c2', NEGRO = '#08080a';
+// Detalles de carrocería de los coches del taller: faros con marco y luz diurna, parrilla, retrovisores, manillas, escapes, difusor...
+function detalleJug(tipo, col, w, l, z, p, n, J){
+  const D = DET[tipo]; if (!D) return;
+  const yl = D.yl - .04;
+  // Frontal: marco del faro, luz diurna, parrilla con lamas y toma de aire inferior
+  for (const s of [-1,1]){
+    p.push([caja(.44,.21,.03), NEGRO, s*(w-.3), yl, -z - .005]);
+    n.push([caja(.34,.025,.045), '#ffffff', s*(w-.3), yl - .115, -z - .03]);
+    p.push([caja(.1,.1,.02), '#2c2f36', s*(w-.2), yl, -z - .045]);
+  }
+  p.push([caja(w*.74,.17,.04), NEGRO, 0, D.ca - .08, -z - .01]);
+  for (const k of [-.045,.0,.045]) p.push([caja(w*.72,.014,.05), CROMO, 0, D.ca - .08 + k, -z - .012]);
+  p.push([caja(w*1.2,.1,.04), NEGRO, 0, .45, -z - .012], [caja(w*1.84,.03,.26), '#050506', 0,.29,-z + .02]);
+  // Lateral: línea de cintura cromada, juntas de puertas, manillas y retrovisores
+  const zc = (D.z0 + D.z1)/2, zl = D.z1 - D.z0;
+  for (const s of [-1,1]){
+    p.push([caja(.014,.024,zl*.96), CROMO, s*(w + .006), D.yb - .02, zc]);
+    for (const zz of [D.z0 + .45, zc + .2, D.z1 - .5]) p.push([caja(.012,D.yb - .56,.012), NEGRO, s*(w + .005), (.56 + D.yb)/2, zz]);
+    for (const zz of [D.z0 + .8, zc + .55]) p.push([caja(.02,.028,.15), CROMO, s*(w + .01), D.yb - .1, zz]);
+    p.push([caja(.1,.08,.16), col, s*(w*.87 + .11), D.yb + .12, D.z0 + .1], [caja(.07,.05,.015), '#1a2230', s*(w*.87 + .11), D.yb + .12, D.z0 + .185], [caja(.07,.025,.06), NEGRO, s*(w*.87 + .06), D.yb + .08, D.z0 + .1]);
+    p.push([caja(.012,.05,.5), '#2a2c32', s*(w + .004), .62, zc + .1]);
+  }
+  // Capó: toma de aire / respiraderos
+  const T = TOPES[tipo];
+  if (D.capo && T) p.push([caja(.44,.08,.62), NEGRO, 0, T.c[0] + .05, (T.c[1] + T.c[2])/2 - .1], [caja(.38,.03,.5), '#1b1c20', 0, T.c[0] + .095, (T.c[1] + T.c[2])/2 - .1]);
+  if (D.tomas && T) for (const s of [-1,1]) p.push([caja(.2,.03,.55), NEGRO, s*.3, T.c[0] + .015, (T.c[1] + T.c[2])/2 - .05]);
+  // Trasera: barra de luz, difusor y escapes
+  if (D.barra) n.push([caja(w*1.5,.035,.03), ROJO, 0, D.yl + .03, z + .035]);
+  else n.push([caja(.16,.035,.03), ROJO, 0, D.yl + .06, z + .035]);
+  if (D.dif) p.push([caja(w*1.3,.09,.24), NEGRO, 0, .33, z - .08]);
+  const ne = D.esc || 1, xs = ne === 1 ? [w*.5] : ne === 2 ? [-w*.36, w*.36] : [-w*.42, -w*.24, w*.24, w*.42];
+  for (const x of (ne === 1 ? [-w*.5] : xs)) p.push([escapeGeo, CROMO, x, .32, z + .06], [escapeIn, '#050506', x, .32, z + .065]);
+  // Placa de lunas oscuras entre puertas y techo: embellecedor del techo
+  if (T) p.push([caja(w*1.5,.012,.012), NEGRO, 0, T.t[0] + .005, T.t[1] + .02]);
+}
 function formaVehiculo(tipo, col, extra){
-  const jug = typeof extra === 'string' && extra.startsWith('jug'), J = jug ? (JSON.parse(extra.slice(3) || '{}') || {}) : {}, llanta = J.ll || '';
+  const jug = typeof extra === 'string' && extra.startsWith('jug'), J = jug ? (JSON.parse(extra.slice(3) || '{}') || {}) : {}, llanta = jug ? (J.ll || '#c3c7ce') : '';
   const VID = jug ? TINTES[J.ti || 'normal'] : VIDRIO, FAR = jug && J.fa ? J.fa : FARO;
   const {w,l} = TIPOS[tipo], z = l/2, p = [], n = [], g = [];
   const ruedasEn = tipo === 'camion' ? [-5.0, -3.2, 4.3, 5.4] : [-l*.31, l*.31];
-  const rg = tipo === 'camion' ? ruedaG : rueda, ry = tipo === 'camion' ? .5 : .34;
-  for (const rz of ruedasEn) for (const s of [-1,1]){ p.push([rg, GOMA, s*(w-.1), ry, rz, 0, 0, Math.PI/2]); if (llanta) piezasLlanta(p, llanta, J.di, s*(w-.1), ry, rz, s); }
+  const rg = tipo === 'camion' ? ruedaG : (jug ? ruedaJ : rueda), ry = tipo === 'camion' ? .5 : .34;
+  for (const rz of ruedasEn) for (const s of [-1,1]){ if (jug && tipo !== 'camion') p.push([arcoRueda, '#050506', s*(w + .012), ry, rz, 0, 0, Math.PI/2]); p.push([rg, GOMA, s*(w-.1), ry, rz, 0, 0, Math.PI/2]); if (llanta) piezasLlanta(p, llanta, J.di, s*(w-.1), ry, rz, s); }
   const nR = p.length;
   const pilar = (x, a, b, r = .09) => p.push([cable(V(x, a[1], a[0]), V(x, b[1], b[0]), r), col, 0,0,0]);
   if (tipo === 'sedan'){
@@ -1000,7 +1046,7 @@ function formaVehiculo(tipo, col, extra){
            [caja(1.4,.4,.05), '#c8281e', 0,.95,z+.035]);
     for (const x of [-.6,-.2,.2,.6]) n.push([caja(.12,.4,.06), '#ecebe4', x,.95,z+.04]);
   }
-  if (jug) estiloExtra(J, tipo, col, w, l, z, p);
+  if (jug) { estiloExtra(J, tipo, col, w, l, z, p); detalleJug(tipo, col, w, l, z, p, n, J); }
   const yL = tipo === 'camion' ? 1.2 : tipo === 'furgo' ? 1.15 : COCHES_JUG[tipo] ? COCHES_JUG[tipo].luz : .84, ancho = tipo === 'camion' ? 1.8 : 1.4;
   for (const s of [-1,1]){
     g.push([cartel(ancho,1.0), '#ff2a1a', s*(w-(tipo === 'camion' ? .4 : .3)), yL, z+.14]);
@@ -2295,7 +2341,7 @@ const nivelRend = (s) => Math.round(clamp((s.vmax - 60)/50*320 + (s.acel - 18)/4
 /* ----- Materiales de acabado ----- */
 const mkMat = (o, fis) => { const m = curvable(fis ? new THREE.MeshPhysicalMaterial(o) : new THREE.MeshStandardMaterial(o)); conEntorno.push(m); return m; };
 const MAT_ACAB = {
-  brillo:matCarro,
+  brillo:mkMat({vertexColors:true, roughness:.34, metalness:.35, clearcoat:1, clearcoatRoughness:.05, envMapIntensity:1.25}, true),
   mate:mkMat({vertexColors:true, roughness:.9, metalness:0, envMapIntensity:.25}),
   metal:mkMat({vertexColors:true, roughness:.28, metalness:.85, envMapIntensity:1.3}),
   perla:mkMat({vertexColors:true, roughness:.22, metalness:.45, clearcoat:1, clearcoatRoughness:.08, iridescence:1, iridescenceIOR:1.7, iridescenceThicknessRange:[120, 520], envMapIntensity:1.2}, true),
@@ -2479,7 +2525,7 @@ let salaFlash = 0, salaScan = 0;
 // Suelo: reflejo del vehículo bajo un cristal oscuro con baldosas y un pozo de luz central
 const texSuelo = lienzoSala(512, 512, (g, w, h) => {
   const r = g.createRadialGradient(w/2, h/2, 10, w/2, h/2, w/2);
-  r.addColorStop(0, 'rgba(60,66,84,.50)'); r.addColorStop(.35, 'rgba(24,26,36,.70)'); r.addColorStop(.8, 'rgba(8,9,13,.92)'); r.addColorStop(1, 'rgba(5,5,8,1)');
+  r.addColorStop(0, 'rgba(46,52,70,.70)'); r.addColorStop(.35, 'rgba(20,22,30,.82)'); r.addColorStop(.8, 'rgba(8,9,13,.92)'); r.addColorStop(1, 'rgba(5,5,8,1)');
   g.fillStyle = r; g.fillRect(0, 0, w, h);
   g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1.5;
   for (let i = 0; i <= 16; i++){ const p = i*w/16; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
@@ -2532,7 +2578,7 @@ reflejo.layers.set(CAPA_SALA);
 const entEstudio = new THREE.Scene();
 entEstudio.add(new THREE.Mesh(new THREE.SphereGeometry(60, 24, 16), new THREE.MeshBasicMaterial({color:0x06070b, side:THREE.BackSide})));
 const panelEst = (w, h, x, y, z, col, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k), side:THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 0, 0); entEstudio.add(m); };
-panelEst(36, 16, 0, 34, 0, 0xffffff, 5);
+panelEst(36, 16, 0, 34, 0, 0xffffff, 3);
 panelEst(7, 28, -34, 7, 8, 0xffffff, 4.2);
 panelEst(7, 28, 34, 7, -6, 0xbfe4ff, 3.6);
 panelEst(30, 5, 0, 9, -38, 0xffffff, 3.2);
@@ -2581,8 +2627,8 @@ function salaFrame(dt, enT){
   haz.material.opacity = .2 + salaFlash*.35;
   polvo.rotation.y += dt*.03; const p = gPolvo.attributes.position; for (let i = 0; i < N_POLVO; i++){ let y = p.getY(i) + dt*.08*(1 + (i%5)*.2); if (y > 8) y = 0; p.setY(i, y); } p.needsUpdate = true;
   // Luces de estudio: principal cálida arriba-izquierda, contraluz del color del neón
-  hemi.color.set(0x8da0c8); hemi.groundColor.set(0x14141c); hemi.intensity = .75;
-  luzSol.position.set(-8, 11, 7); luzSol.color.set(0xfff1de); luzSol.intensity = 2.5;
+  hemi.color.set(0x8da0c8); hemi.groundColor.set(0x14141c); hemi.intensity = .95;
+  luzSol.position.set(-8, 11, 7); luzSol.color.set(0xfff1de); luzSol.intensity = 3.1;
   luzRelleno.position.set(7, 5, -9); luzRelleno.color.copy(acento).lerp(metaCol.set(0xffffff), .25); luzRelleno.intensity = 2.0 + salaFlash;
 }
 
@@ -2594,7 +2640,7 @@ function focoSala(k){
   const moto_ = E.vehiculo === 'moto', L = moto_ ? 2.1 : ((TIPOS[idActivo()] || {}).l || 4.4);
   const F = {
     lado:  {th:1.571, R:L*1.0 + 3.2, h:1.1, ty:.6, tz:0},
-    rueda: {th:2.15, R:L*.3 + 4.2, h:.9, ty:.4, tz:-L*.28, tx:.2},
+    rueda: {th:2.15, R:L*.3 + 6.2, h:.95, ty:.4, tz:-L*.3, tx:.75},
     atras: {th:.35, R:L*.7 + 3.2, h:1.5, ty:.8, tz:L*.3},
     frente:{th:2.85, R:L*.7 + 3.0, h:1.0, ty:.6, tz:-L*.3},
     tres:  {th:2.45, R:L*1.0 + 3.4, h:1.7, ty:.6, tz:0},
@@ -2603,7 +2649,7 @@ function focoSala(k){
   cam.foco = {tx:0, ...F}; cam.hold = 3.6;
 }
 function camaraTaller(dt, esMoto){
-  const k = innerWidth > innerHeight ? 1.05 : 1.6;
+  const k = innerWidth > innerHeight ? .8 : 1.5;
   cam.pausa = Math.max(0, cam.pausa - dt); cam.hold = Math.max(0, cam.hold - dt);
   if (!cam.pausa) cam.thA += dt*.32;
   cam.w = suave(cam.w, cam.hold > 0 && cam.foco ? 1 : 0, cam.hold > 0 ? 3.2 : 1.8, dt);
