@@ -290,7 +290,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v13</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v14</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -344,7 +344,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v13 · 11/12 20:05</div>
+<div id="version">v14 · 11/12 20:15</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -432,6 +432,22 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
 #ajustes h2{font-family:var(--fuente);letter-spacing:3px}
 #confeti{position:fixed;inset:0;z-index:80;pointer-events:none}
 </style>
+
+<style>
+#fxRayas,#fxVineta,#fxFlare{position:fixed;inset:0;pointer-events:none}
+#fxRayas{z-index:1;opacity:0;mix-blend-mode:screen;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 4.2deg,rgba(255,255,255,.55) 4.4deg 4.7deg,rgba(255,255,255,0) 4.9deg 9deg);-webkit-mask-image:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 82%);mask-image:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 82%);will-change:transform,opacity}
+#fxVineta{z-index:1;opacity:0;background:radial-gradient(ellipse at 50% 52%,transparent 52%,rgba(0,0,0,.75) 130%);transition:box-shadow .2s}
+#fxVineta.turbo{box-shadow:inset 0 0 110px 10px rgba(40,140,255,.55)}
+#fxFlare{z-index:1;opacity:0;mix-blend-mode:screen;overflow:hidden}
+#fxFlare i{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%)}
+#fxFlare .f1{left:var(--sx);top:var(--sy);width:340px;height:340px;background:radial-gradient(circle,rgba(255,236,190,.55),rgba(255,170,80,.18) 40%,transparent 70%)}
+#fxFlare .f2{left:var(--sx);top:var(--sy);width:12px;height:520px;background:linear-gradient(transparent,rgba(255,235,200,.45),transparent);transform:translate(-50%,-50%) rotate(90deg)}
+#fxFlare .f3{left:calc(var(--sx) + var(--dx));top:calc(var(--sy) + var(--dy));width:70px;height:70px;background:radial-gradient(circle,rgba(120,200,255,.0) 40%,rgba(120,200,255,.28) 62%,transparent 70%)}
+#fxFlare .f4{left:calc(var(--sx) + var(--dx)*1.7);top:calc(var(--sy) + var(--dy)*1.7);width:36px;height:36px;background:radial-gradient(circle,rgba(255,150,90,.45),transparent 70%)}
+#fxFlare .f5{left:calc(var(--sx) + var(--dx)*2.4);top:calc(var(--sy) + var(--dy)*2.4);width:110px;height:110px;background:radial-gradient(circle,rgba(160,255,200,.0) 45%,rgba(160,255,200,.2) 62%,transparent 70%)}
+body.enmenu #fxRayas,body.enmenu #fxVineta,body.enmenu #fxFlare{display:none}
+</style>
+<style>#fxExp{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}body.enmenu #fxExp{display:none}</style>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -1613,7 +1629,7 @@ function ponerZona(i){
   ZONAS.forEach((z,k) => z.grupo.visible = k === i);
   horizonte.visible = i !== 1;
   contraria.visible = i !== 1;
-  clearTimeout(ponerZona.t); ponerZona.t = setTimeout(actualizarEntorno, 700);
+  if (typeof envDeZona === 'function') envDeZona(i);
 }
 function reiniciarEfectos(){
   Object.assign(E, {nivel:0, destello:0, lento:0, tLento:0, superado:false, rayo:0, tRayo:2});
@@ -2665,7 +2681,7 @@ function salaFrame(dt, enT){
     } else {
       camera.layers.set(0);
       if (luzGuard){ luzSol.position.copy(luzGuard.sol); luzRelleno.position.copy(luzGuard.rel); luzSol.color.copy(luzGuard.solC); luzRelleno.color.copy(luzGuard.relC); }
-      if (envRT) conEntorno.forEach(m => { m.envMap = envRT.texture; });
+      if (typeof ENVZ !== 'undefined' && ENVZ[E.zona]) conEntorno.forEach(m => { m.envMap = ENVZ[E.zona].texture; });
       reflejo.children.length = 0; reflejo.clear();
     }
   }
@@ -2774,6 +2790,160 @@ function confeti(n = 110){
       g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.max(0, 1 - Math.max(0, vida - 1.6)/.9); g.fillStyle = p.c; g.fillRect(-p.w/2, -p.h/2, p.w, p.h); g.restore(); }
     if (vida < 2.6) requestAnimationFrame(f); else g.clearRect(0, 0, innerWidth, innerHeight);
   })(t0);
+}
+
+/* ---------- Efectos de carrera: haz de faros, humo de neumáticos, llama de nitro, velocidad, reflejo del sol ---------- */
+const fxEl = (() => {
+  const mk = (id, html = '') => { let e = document.getElementById(id); if (!e){ e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.appendChild(e); } return e; };
+  mk('fxExp'); return {rayas:mk('fxRayas'), vineta:mk('fxVineta'), flare:mk('fxFlare', '<i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i>')};
+})();
+const FX = {t:0, humoT:0, llamaT:0, haz:0, fov:0, rot:0};
+
+// Haz de los faros sobre el asfalto: dos lóbulos que se funden
+const texHaz2 = lienzo(128, 256, g => { const w = 128, h = 256;
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  for (const x of [.3, .7]){
+    const r = g.createRadialGradient(w*x, h*.16, 2, w*x, h*.16, h*.9);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.18, 'rgba(255,255,255,.6)'); r.addColorStop(.55, 'rgba(255,255,255,.16)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.save(); g.translate(w*x, h*.16); g.scale(.55, 1); g.translate(-w*x, -h*.16); g.fillStyle = r; g.fillRect(0, 0, w*2.2, h); g.restore();
+  }
+}, false);
+const hazRuta = new THREE.Mesh(new THREE.PlaneGeometry(10, 46).rotateX(-Math.PI/2), curvable(new THREE.MeshBasicMaterial({color:0xfff2d0, map:texHaz2, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})));
+hazRuta.position.y = .05; hazRuta.frustumCulled = false; hazRuta.visible = false; scene.add(hazRuta);
+
+// Emisión de partículas direccionales (humo, llama) con el mismo grupo que las chispas y los destellos
+function emitir(x, y, z, color, vx, vy, vz, tam, vida, grav = 0){
+  const p = particulas[iPart++ % particulas.length];
+  p.m.position.set(x, y, z); p.m.material.color.set(color); p.vx = vx; p.vy = vy; p.vz = vz;
+  p.vida = p.total = vida; p.g = grav; p.t = tam; p.m.visible = true;
+}
+
+function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
+  const juega = E.jugando && !E.fin && !E.vistaMenu;
+  FX.t += dt;
+  const v = E.v, kmh = v*3.6, turbo = !!E.turboOn;
+  // 1. Velocidad: rayas radiales, viñeta y golpe de campo de visión
+  FX.fov = suave(FX.fov, juega && turbo ? 1 : 0, turbo ? 5 : 2.5, dt); E.fovT = FX.fov;
+  const vel = juega ? clamp((kmh - 150)/170, 0, 1) : 0;
+  FX.rot += dt*(30 + vel*80);
+  fxEl.rayas.style.opacity = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
+  fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
+  fxEl.vineta.style.opacity = (juega ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
+  fxEl.vineta.classList.toggle('turbo', FX.fov > .15);
+  // 2. Faros: haz sobre el asfalto (más fuerte en túnel y tormenta)
+  const e = est(idActivo()), dentroTaller = !$('garaje').hidden;
+  const objetivo = juega && !dentroTaller ? (E.hazK === undefined ? .1 : E.hazK) : 0;
+  FX.haz = suave(FX.haz, objetivo, 3, dt);
+  hazRuta.visible = FX.haz > .01 && !E.vistaMenu;
+  if (hazRuta.visible){
+    hazRuta.material.opacity = FX.haz*(.8 + .2*clamp(v/60, 0, 1)); hazRuta.material.color.set(e.fa || '#fff2d0');
+    hazRuta.position.set(E.x, .05, -22 + (esMoto ? 0 : 1)); hazRuta.rotation.z = 0;
+  }
+  if (!juega) return;
+  const ruedasZ = esMoto ? [.55, -.55] : [1.45];
+  const anchoR = esMoto ? [0] : [-.72, .72];
+  // 3. Humo de neumáticos al frenar fuerte o derrapar
+  FX.humoT -= dt;
+  const frena = (E.frenoAct || 0) > .4 && v > 22, derrapa = Math.abs(E.vx) > (esMoto ? 8 : 7.5) && v > 38;
+  if ((frena || derrapa) && FX.humoT <= 0){
+    FX.humoT = .035;
+    const k = frena ? clamp(v/60, .5, 1.3) : .8;
+    for (const dx of anchoR) emitir(E.x + dx, .18, ruedasZ[ruedasZ.length - 1], '#b9b4ad', (Math.random() - .5)*1.2, .5 + Math.random()*.9, 3 + Math.random()*3, (1.0 + Math.random()*.9)*k, .9 + Math.random()*.5, -.2);
+  }
+  // 4. Llama de nitro (azul con corazón naranja) por el escape
+  FX.llamaT -= dt;
+  if (turbo && FX.llamaT <= 0){
+    FX.llamaT = .02;
+    const xs = esMoto ? [0] : [-.32, .32];
+    for (const dx of xs){
+      const px = E.x + dx*(esMoto ? 0 : 1), pz = esMoto ? 1.1 : 2.3;
+      emitir(px, esMoto ? .42 : .38, pz, '#4aa8ff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, 7 + Math.random()*5, .5 + Math.random()*.3, .22 + Math.random()*.12);
+      emitir(px, esMoto ? .42 : .38, pz - .05, '#ffd06a', (Math.random() - .5)*.3, (Math.random() - .5)*.2, 5 + Math.random()*4, .3, .14);
+    }
+  }
+  // 5. Reflejo del sol en el objetivo: solo cuando está delante, la zona lo tiene y la visión no está tapada por la cabina de la moto
+  const brillo = uC.brillo.value*(1 - clamp((E.tormenta || 0)*1.5, 0, 1)), cont = fxEl.flare;
+  if (brillo > .05){
+    const d = camera.getWorldDirection(_dirFx), sol = _solFx.set(-.2, .1, -1).normalize();
+    const alin = d.dot(sol);
+    if (alin > .55){
+      const p = _solFx.clone().multiplyScalar(400).add(camera.position).project(camera);
+      const a = clamp((alin - .55)/.4, 0, 1)*Math.min(1, brillo)*.9, sx = (p.x*.5 + .5)*innerWidth, sy = (-p.y*.5 + .5)*innerHeight, cx = innerWidth/2, cy = innerHeight/2;
+      cont.style.opacity = (a*.65).toFixed(3); cont.style.setProperty('--sx', sx.toFixed(0) + 'px'); cont.style.setProperty('--sy', sy.toFixed(0) + 'px');
+      cont.style.setProperty('--dx', ((cx - sx)*.5).toFixed(0) + 'px'); cont.style.setProperty('--dy', ((cy - sy)*.5).toFixed(0) + 'px');
+    } else cont.style.opacity = 0;
+  } else cont.style.opacity = 0;
+}
+const _dirFx = new THREE.Vector3(), _solFx = new THREE.Vector3();
+
+/* ---------- Transiciones entre escenarios: pasos cubiertos con portales, mezcla continua de cielo, niebla y luz, y adaptación de la vista ---------- */
+const ZCOL = ZONAS.map(z => ({cielo:z.cielo.map(c => new THREE.Color(c)), niebla:new THREE.Color(z.niebla[0]), luzA:new THREE.Color(z.luz[0]), luzB:new THREE.Color(z.luz[1])}));
+const HAZ_ZONA = [.10, .55, .12, .5];
+const sua = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x*x*(3 - 2*x); };
+const mixN = (a, b, t) => a + (b - a)*t;
+
+// Entornos de reflejo precalculados por escenario: cambiarlos es instantáneo (sin recalcular nada durante la carrera)
+const ENVZ = [];
+{
+  const g = {a:uC.arriba.value.clone(), m:uC.medio.value.clone(), b:uC.bajo.value.clone(), br:uC.brillo.value};
+  ZONAS.forEach((z, i) => { uC.arriba.value.set(z.cielo[0]); uC.medio.value.set(z.cielo[1]); uC.bajo.value.set(z.cielo[2]); uC.brillo.value = z.brillo; ENVZ[i] = pmrem.fromScene(entorno, 0, .1, 1000); });
+  uC.arriba.value.copy(g.a); uC.medio.value.copy(g.m); uC.bajo.value.copy(g.b); uC.brillo.value = g.br;
+  actualizarEntorno = () => {};
+}
+function envDeZona(i){ envRT = ENVZ[i]; if (typeof salaActiva === 'undefined' || !salaActiva) conEntorno.forEach(m => { m.envMap = ENVZ[i].texture; }); }
+
+// Paso cubierto: se coloca en cada frontera de escenario. Se entra por un portal, se cambia el decorado dentro (tapado) y se sale a la luz.
+const PASO_L = 72, PASO_X = 10.4, PASO_H = 6.6;
+const pasoCub = new THREE.Group(); pasoCub.visible = false; scene.add(pasoCub);
+{
+  const X = PASO_X, H = PASO_H, h = PASO_L/2, mu = [], lu = [], ha = [], po = [];
+  mu.push([caja(.6, H, PASO_L, 6), '#a39684', -X - .3, H/2, 0], [caja(.6, H, PASO_L, 6), '#a39684', X + .3, H/2, 0], [caja(2*X + 1.2, .6, PASO_L, 6), '#82786a', 0, H + .3, 0],
+          [caja(.14, .5, PASO_L, 6), '#d9ccb2', -X + .07, .25, 0], [caja(.14, .5, PASO_L, 6), '#d9ccb2', X - .07, .25, 0]);
+  for (let z = -h + 3; z < h; z += 6) for (const s of [-1, 1]){ mu.push([caja(.03, H, .12), '#5e564b', s*(X - .015), H/2, z]); }
+  for (let z = -h + 5; z < h - 3; z += 8) for (const x of [-4.8, 4.8]){ lu.push([caja(.5, .1, 3.6), '#fff1d0', x, H - .06, z]); ha.push([cartel(5, 3), '#a67a3a', x, H - .5, z + .5]); }
+  for (const e of [-1, 1]){
+    for (const s of [-1, 1]) po.push([caja(1.3, H + 1.6, 1.6), '#8f8272', s*(X + .95), (H + 1.6)/2, e*(h + .2)]);
+    po.push([caja(2*X + 3.9, 1.7, 1.6), '#8f8272', 0, H + .85, e*(h + .2)]);
+    lu.push([caja(2*X + 3.5, .14, .1), '#ffe2a8', 0, H - .25, e*(h + 1.02)]);
+  }
+  capa(mu, matMundo, pasoCub); capa(po, matMundo, pasoCub); capa(lu, matLuz, pasoCub); capa(ha, glow, pasoCub);
+}
+let paseAudio = -1;
+function mezclarZonas(d, dt){
+  const L = LARGO_ZONA, n = Math.max(0, Math.round(d/L)), B = n*L, rel = d - B;
+  const ia = n > 0 ? (n - 1) % ZONAS.length : 0, ib = n % ZONAS.length;
+  const tunel = n > 0 && (ia === 1 || ib === 1), W = tunel ? 30 : 240;
+  const t = n > 0 ? sua((rel + W)/(2*W)) : 1;
+  const A = ZCOL[ia], Bz = ZCOL[ib], za = ZONAS[ia], zb = ZONAS[ib];
+  uC.arriba.value.lerpColors(A.cielo[0], Bz.cielo[0], t); uC.medio.value.lerpColors(A.cielo[1], Bz.cielo[1], t); uC.bajo.value.lerpColors(A.cielo[2], Bz.cielo[2], t);
+  uC.brillo.value = mixN(za.brillo, zb.brillo, t);
+  // Niebla: se espesa dentro del pasoCub para tapar el cambio de decorado y se abre al salir
+  const bump = n > 0 ? sua(1 - Math.abs(rel)/44) : 0;
+  scene.fog.color.lerpColors(A.niebla, Bz.niebla, t);
+  scene.fog.near = mixN(za.niebla[1], zb.niebla[1], t)*(1 - .55*bump);
+  scene.fog.far = mixN(za.niebla[2], zb.niebla[2], t)*(1 - .68*bump);
+  hemi.color.lerpColors(A.luzA, Bz.luzA, t); hemi.groundColor.lerpColors(A.luzB, Bz.luzB, t);
+  const sombra = !tunel ? bump : 0;   // en pasos al aire libre el sol no entra bajo la cubierta
+  hemi.intensity = mixN(za.luz[2], zb.luz[2], t)*(1 - .4*sombra);
+  luzSol.intensity = mixN(za.luz[3], zb.luz[3], t)*(1 - .9*sombra);
+  luzRelleno.intensity = mixN(za.luz[4], zb.luz[4], t)*(1 - .7*sombra);
+  E.hazK = mixN(HAZ_ZONA[ia], HAZ_ZONA[ib], t) + .3*sombra;
+  // Tormenta: aparece y se despeja poco a poco
+  E.tormenta = n === 0 ? 0 : (ia === 3 ? 1 - t : ib === 3 ? t : 0);
+  if (n === 0) E.tormenta = 0;
+  // El pasoCub cubierto se ve de lejos y pasa bajo el vehículo
+  const zp = d - B;
+  pasoCub.visible = n > 0 && zp > -400 && zp < 60;
+  if (pasoCub.visible){
+    pasoCub.position.set(0, 0, zp);
+    if (!E.vistaMenu && E.jugando && paseAudio !== n && Math.abs(zp) < 38){ paseAudio = n; }
+  }
+  // Adaptación de la vista: deslumbramiento al salir de un túnel y oscuridad momentánea al entrar
+  let glare = 0, osc = 0;
+  if (n > 0 && ia === 1) glare = sua((rel + 30)/64)*Math.exp(-Math.max(0, rel - 34)/55)*.7;
+  if (n > 0 && ib === 1) osc = sua((rel + 22)/32)*Math.exp(-Math.max(0, rel - 10)/45)*.5;
+  const ex = document.getElementById('fxExp');
+  if (ex){ if (glare > osc){ ex.style.background = 'radial-gradient(ellipse at 50% 45%,#fffbe8 0%,#ffe9b8 45%,#ffd58a 100%)'; ex.style.opacity = glare.toFixed(3); } else { ex.style.background = '#000'; ex.style.opacity = osc.toFixed(3); } }
 }
 
 const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1};
@@ -3034,7 +3204,7 @@ function paso(dt, pad){
   else E.v = Math.max(objetivo, E.v - (gas < .02 ? 5 : 9)*dt);
   E.turbo = clamp(E.turbo + (quiereTurbo ? -.28 : .025*S.turbo)*dt, 0, 1);
   if (E.v*3.6 >= 250) E.seg250 += dt;
-  E.turboOn = quiereTurbo; E.gasAct = gas;
+  E.turboOn = quiereTurbo; E.gasAct = gas; E.frenoAct = freno;
   E.acelS = suave(E.acelS || 0, (E.v - (E.vAnt === undefined ? E.v : E.vAnt))/Math.max(dt, .001), 5, dt); E.vAnt = E.v;
 
   if (!coche) pasoCaballito(dt, {quiere:pad.cab || teclas.cab || dedo.cab, fuerza:pad.cab ? pad.fuerza : null, gas, freno:freno > .05, turbo:quiereTurbo});
@@ -3089,18 +3259,13 @@ function dibujar(dt, s, real){
   for (const [m, p, inicio=0] of periodicas) m.position.z = inicio + (d % p);
   texAsfalto.offset.y = d / TILE;
 
-  // Cambio de escenario, tapado por un destello
+  // Cambio de escenario: ocurre dentro del paso cubierto; cielo, niebla y luz se mezclan de forma continua con la distancia
   const zona = Math.floor(d / LARGO_ZONA) % ZONAS.length;
   if (zona !== E.zona && !E.fin){
-    ponerZona(zona); anunciar(ZONAS[zona].nombre); destello('#ffffff', .8); ruido(.7, 200, 4000, .2);
+    ponerZona(zona); E.anunciarEn = d + 40; E.anunciarTxt = ZONAS[zona].nombre; ruido(.9, 900, 160, .09);
   }
-  const z = ZONAS[E.zona], k = 1 - Math.exp(-7*dt);
-  uC.arriba.value.lerp(metaCol.set(z.cielo[0]), k); uC.medio.value.lerp(metaCol.set(z.cielo[1]), k); uC.bajo.value.lerp(metaCol.set(z.cielo[2]), k);
-  uC.brillo.value = suave(uC.brillo.value, z.brillo, 7, dt);
-  scene.fog.color.lerp(metaCol.set(z.niebla[0]), k);
-  scene.fog.near = suave(scene.fog.near, z.niebla[1], 5, dt); scene.fog.far = suave(scene.fog.far, z.niebla[2], 5, dt);
-  hemi.color.lerp(metaCol.set(z.luz[0]), k); hemi.groundColor.lerp(metaCol.set(z.luz[1]), k);
-  hemi.intensity = suave(hemi.intensity, z.luz[2], 5, dt); luzSol.intensity = suave(luzSol.intensity, z.luz[3], 5, dt); luzRelleno.intensity = suave(luzRelleno.intensity, z.luz[4], 5, dt);
+  if (E.anunciarTxt && d >= E.anunciarEn){ anunciar(E.anunciarTxt); E.anunciarTxt = null; }
+  mezclarZonas(d, dt);
 
   // Color de la interfaz según el combo
   const nv = NIVELES[E.nivel];
@@ -3146,7 +3311,7 @@ function dibujar(dt, s, real){
   // Cámara
   const vertical = camera.aspect < 1;
   E.golpe = Math.max(0, E.golpe - real*2.5);
-  camera.fov = suave(camera.fov, (vertical ? 76 : 62) + s.f*6, 2, dt);
+  camera.fov = suave(camera.fov, (vertical ? 76 : 62) + s.f*6 + (E.fovT||0)*6, 2, dt);
   camera.up.set(0,1,0);
   let enCockpit = false;
   if (E.vistaMenu){   // en el menú, la cámara gira alrededor del vehículo
@@ -3163,7 +3328,7 @@ function dibujar(dt, s, real){
     camera.position.set(camX - E.lean*.05 + (Math.random()-.5)*sac, ojoY + (Math.random()-.5)*sac, ojoZ);
     camera.lookAt(camX + uCurva.value*400, -3.6 + clamp(E.acelS || 0, -45, 30)*.05 + Math.tan(Math.min(cb, 1.2))*38 - (E.fin ? qCaida*.6 : 0), -40);
     camera.rotateZ(-E.lean*lerp(.2, .38, s.f)*.5 - (E.fin ? E.ladoCaida*qCaida*.7 : 0));
-    camera.fov = suave(camera.fov, (vertical ? 80 : 78) + s.f*10, 2, dt);
+    camera.fov = suave(camera.fov, (vertical ? 80 : 78) + s.f*10 + (E.fovT||0)*7, 2, dt);
     animarMoto(dt, E.v*3.6, vertical);
   } else if (cabinaOn){
     enCockpit = true;
@@ -3172,7 +3337,7 @@ function dibujar(dt, s, real){
     camera.position.set(camX + (Math.random()-.5)*sac, 1.22 + vib + (Math.random()-.5)*sac, -.2 + (E.fin ? qCaida*.5 : 0));
     camera.lookAt(camX + uCurva.value*400, 1.02 + clamp(E.acelS || 0, -45, 30)*.07 - (E.fin ? qCaida*.45 : 0), -40);
     camera.rotateZ(-E.lean*.04 - (E.fin ? E.ladoCaida*qCaida*.55 : 0));
-    camera.fov = suave(camera.fov, (vertical ? 84 : 74) + s.f*9, 2, dt);
+    camera.fov = suave(camera.fov, (vertical ? 84 : 74) + s.f*9 + (E.fovT||0)*7, 2, dt);
   } else {
     const c = CAMARAS[E.vehiculo][E.camara];
     const sac = E.golpe*.08;
@@ -3184,7 +3349,7 @@ function dibujar(dt, s, real){
   fijarOffset(!enCockpit);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
-  if (cabinaOn) animarCabina(dt, E.v*3.6, E.zona === 3);
+  if (cabinaOn) animarCabina(dt, E.v*3.6, (E.tormenta || 0) > .3);
 
   // Líneas de velocidad
   viento.mat.opacity = suave(viento.mat.opacity, E.jugando ? clamp((s.f-.35)*.9 + (s.turbo?.3:0) + (E.nivel===3?.4:0), 0, .7) : 0, 6, dt);
@@ -3197,7 +3362,7 @@ function dibujar(dt, s, real){
   viento.g.attributes.position.needsUpdate = true;
 
   // Tormenta: lluvia y relámpagos
-  const llueve = E.zona === 3;
+  const llueve = (E.tormenta || 0) > .02;
   lluvia.m.visible = llueve;
   if (llueve){
     const moviendo = E.jugando || E.caida > 0 ? dt : 0;
@@ -3208,11 +3373,11 @@ function dibujar(dt, s, real){
       lluvia.pos.set([camX+w.x, w.y, w.z, camX+w.x, w.y+.55, w.z - E.v*.025], i*6);
     }
     lluvia.g.attributes.position.needsUpdate = true;
-    lluvia.mat.opacity = .45;
-    if (moviendo && (E.tRayo -= dt) <= 0){ E.tRayo = 2 + Math.random()*4; E.rayo = 1; destello('#cfd8ff', .45); ruido(1.2, 500, 60, .35); }
+    lluvia.mat.opacity = .45*clamp(E.tormenta, 0, 1);
+    if (moviendo && E.tormenta > .6 && (E.tRayo -= dt) <= 0){ E.tRayo = 2 + Math.random()*4; E.rayo = 1; destello('#cfd8ff', .45); ruido(1.2, 500, 60, .35); }
   }
   E.rayo = Math.max(0, (E.rayo || 0) - real*4);
-  uC.rayo.value = llueve ? E.rayo*.5 : 0;
+  uC.rayo.value = llueve ? E.rayo*.5*clamp(E.tormenta*2 - .6, 0, 1) : 0;
 
   for (const ch of chispas){
     if (!ch.m.visible) continue;
@@ -3255,7 +3420,7 @@ function dibujar(dt, s, real){
   }
   $('turbo').style.width = (E.turbo*100) + '%'; $('tTurbo').style.setProperty('--p', (E.turbo*100) + '%');
   dibujarEspejo(camX);
-  animarLuces(); vistaTaller();
+  animarLuces(); vistaTaller(); efectosCarrera(dt, esMoto, fpMoto, cabinaOn);
   const ee = est(idActivo());
   if (ee.fl && E.jugando && !E.fin && (E.turboOn || ((E.gasAct || 0) < .25 && E.v > 25 && Math.random() < dt*16))) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .2, .28, 0);
   renderer.render(scene, camera);
