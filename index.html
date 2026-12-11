@@ -291,7 +291,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v17</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v18</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -345,7 +345,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v17 · 11/12 20:33</div>
+<div id="version">v18 · 11/12 20:34</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2136,6 +2136,10 @@ function potEscape(id){
   const c = GARAJE.find(x => x.id === id) || GARAJE[1], st = piezasDe(id)[0] || 0;
   return clamp((c.base.acel - 24)/18*.65 + st/5*.35, .04, 1);
 }
+// Clase de cada vehículo: limita hasta dónde se puede mejorar y qué piezas admite (realista y progresivo)
+const CLASE = {moto:1, sedan:1, hatch:2, naked:2, muscle:3, suv:3, sport:4, deportivo:4, superbike:5, super:5};
+const CLASE_NOM = ['', 'Básico', 'Compacto', 'Potente', 'Deportivo', 'Élite'];
+const topeEtapa = (id) => Math.min(5, (CLASE[id] || 1) + 2);
 const costePieza = (pz, nv) => Math.round(pz.base*Math.pow(1.7, nv));
 
 /* ----- Estilo del coche ----- */
@@ -2323,7 +2327,7 @@ function accionGaraje(e){
   }
   else if (act === 'mejorar'){
     const i = +t.dataset.i, pz = PIEZAS[i], p = piezasDe(PRO.actual), coste = costePieza(pz, p[i]);
-    if (p[i] >= 5) return; if (PRO.monedas < coste) return avisarGaraje('Te faltan monedas');
+    if (p[i] >= topeEtapa(PRO.actual)) return avisarGaraje('Tope de este vehículo: etapa ' + topeEtapa(PRO.actual)); if (PRO.monedas < coste) return avisarGaraje('Te faltan monedas');
     PRO.monedas -= coste; p[i]++; aplicarStats(); ruido(.1, 1800, 900, .07); avisarGaraje(pz.nombre + ' nivel ' + p[i]);
   }
   else if (act === 'cobrar'){
@@ -2574,6 +2578,10 @@ function aplicarMoto(id){
 }
 
 /* ----- Interfaz: rendimiento ----- */
+// Clase mínima de vehículo para ciertas piezas de aspecto (alerón GT solo en coches potentes, etc.)
+const CLASE_MIN = {'al:gt':3, 'kt:1':2, 'kt:2':4, 'es:dep':2, 'es:doble':2, 'es:cuad':3, 'es:gran':3, 'es:tit':4, 'es:cent':5,
+                   'm:es:alto':2, 'm:es:dob':3, 'm:es:tit':4, 'm:es:mega':5, 'm:es:cor':1};
+const claseMin = (k, v) => CLASE_MIN[(E.vehiculo === 'moto' ? 'm:' : '') + k + ':' + v] || 1;
 const nomPieza = (pz, nv) => (pz.nom && pz.nom[nv]) || ('Nivel ' + nv);
 function deltas(id, i){
   const p = piezasDe(id), q = p.slice(); q[i]++;
@@ -2588,12 +2596,12 @@ function htmlMejoras(){
   let h = '<div class="rend"><div><small>NIVEL DE RENDIMIENTO</small><b>' + pi + '</b></div><div class="rbar">' + barra(pi, 999) + '</div></div>'
     + '<div class="barras anchas">' + fila('VEL', s.vmax, 110, Math.round(s.vmax*3.6) + ' km/h') + fila('ACEL', s.acel, 60, s.acel.toFixed(0)) + fila('AGARRE', s.giro, 1.7, s.giro.toFixed(2))
     + fila('TURBO', s.turbo, 1.9, s.turbo.toFixed(2)) + fila('FRENOS', s.freno, 1.8, s.freno.toFixed(2)) + '</div>'
-    + '<p class="sub">Piezas de <b>' + c.nombre + '</b></p>';
+    + '<p class="sub">Piezas de <b>' + c.nombre + '</b> · clase ' + CLASE_NOM[CLASE[id] || 1] + ' · tope etapa ' + topeEtapa(id) + '</p>';
   h += PIEZAS.map((pz, i) => {
-    const nv = p[i], max = nv >= 5, coste = costePieza(pz, nv);
-    return '<div class="fila"><div><b>' + pz.nombre + '</b> <small class="etapa">' + nomPieza(pz, nv) + '</small><div class="pips">' + [0,1,2,3,4].map(k => '<u class="' + (k < nv ? 'on' : '') + '"></u>').join('') + '</div>'
+    const tope = topeEtapa(id), nv = p[i], max = nv >= tope, coste = costePieza(pz, nv);
+    return '<div class="fila"><div><b>' + pz.nombre + '</b> <small class="etapa">' + nomPieza(pz, nv) + '</small><div class="pips">' + [0,1,2,3,4].map(k => '<u class="' + (k < nv ? 'on' : '') + '"' + (k >= tope ? ' style="opacity:.25"' : '') + '></u>').join('') + '</div>'
       + '<small>' + (max ? pz.desc : 'Siguiente: <b>' + nomPieza(pz, nv + 1) + '</b> · ' + deltas(id, i)) + '</small></div>'
-      + (max ? '<button disabled>MAX</button>' : '<button data-act="mejorar" data-i="' + i + '"' + (PRO.monedas < coste ? ' class="no"' : '') + '>🪙' + num.format(coste) + '</button>') + '</div>';
+      + (max ? '<button disabled>' + (nv >= 5 ? 'MAX' : 'TOPE') + '</button>' : '<button data-act="mejorar" data-i="' + i + '"' + (PRO.monedas < coste ? ' class="no"' : '') + '>🪙' + num.format(coste) + '</button>') + '</div>';
   }).join('');
   h += '<h4>Altura de la suspensión</h4>' + chips(OP_ALTURA, 'h', e.h) + '<p class="nota">Baja: +4 % de agarre. Elevada: −4 %.</p>';
   return h;
@@ -2601,7 +2609,7 @@ function htmlMejoras(){
 
 /* ----- Interfaz: aspecto y neones ----- */
 function sw(lista, k, actual){ const niv = nivelPro(); return '<div class="sw">' + lista.map(([v, nv]) => '<button data-act="set" data-k="' + k + '" data-v="' + v + '" class="' + (actual === v ? 'sel' : '') + (niv < nv ? ' bl' : '') + '" style="background:' + (v || 'transparent') + '">' + (niv < nv ? nv : (v ? '' : '✕')) + '</button>').join('') + '</div>'; }
-function chips(lista, k, actual){ const niv = nivelPro(); return '<div class="chips">' + lista.map(([v, n, nv]) => '<button data-act="set" data-k="' + k + '" data-v="' + v + '" class="' + (String(actual) === String(v) ? 'sel' : '') + (niv < nv ? ' bl' : '') + '">' + n + (niv < nv ? ' 🔒' + nv : '') + '</button>').join('') + '</div>'; }
+function chips(lista, k, actual){ const niv = nivelPro(), cl = CLASE[idActivo()] || 1; return '<div class="chips">' + lista.map(([v, n, nv]) => { const cm = claseMin(k, v), bloq = niv < nv || cl < cm; return '<button data-act="set" data-k="' + k + '" data-v="' + v + '" class="' + (String(actual) === String(v) ? 'sel' : '') + (bloq ? ' bl' : '') + '">' + n + (niv < nv ? ' 🔒' + nv : cl < cm ? ' 🔒' + CLASE_NOM[cm] + '+' : '') + '</button>'; }).join('') + '</div>'; }
 function htmlPresets(id){
   const pr = PRO.presets[id] || [null, null, null];
   return '<div class="presets"><div><span>GUARDAR</span>' + [0,1,2].map(i => '<button data-act="preG" data-i="' + i + '">💾 ' + (i + 1) + (pr[i] ? ' ✔' : '') + '</button>').join('') + '</div>'
@@ -2639,6 +2647,7 @@ function accionTaller(act, t){
     const op = lista && lista.find(o => String(o[0]) === String(v));
     const nv = op ? (op.length === 2 ? op[1] : op[2]) : 99;
     if (!op || nivelPro() < nv) return avisarGaraje('Se desbloquea en el nivel ' + nv), true;
+    if ((CLASE[id] || 1) < claseMin(k, v)) return avisarGaraje('Requiere un vehículo de clase ' + CLASE_NOM[claseMin(k, v)] + ' o superior'), true;
     e[k] = v; if (k === 'h') aplicarStats(); reconstruirExterior(); pulsoSala(); focoSala(k); ruido(.05, 2600, 2000, .04); return true;
   }
   if (act === 'preG' || act === 'preC'){
