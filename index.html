@@ -290,7 +290,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v10</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v11</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -344,7 +344,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v10 · 11/12 19:45</div>
+<div id="version">v11 · 11/12 19:54</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2142,6 +2142,7 @@ function equipar(id){
 function accionGaraje(e){
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act, id = t.dataset.id;
+  pulsoSala();
   if (act === 'ver'){ previaVer(id); return; }
   if (accionTaller(act, t)){ guardarPro(); pintarGaraje(); return; }
   if (act === 'usar'){ equipar(id); }
@@ -2217,11 +2218,18 @@ function vistaTaller(){
   tallerAnt = t;
 }
 {
-  let id = null, x0 = 0;
-  const v = document.getElementById('gVista');
-  v.addEventListener('pointerdown', e => { id = e.pointerId; x0 = e.clientX; v.setPointerCapture(id); });
-  v.addEventListener('pointermove', e => { if (e.pointerId !== id) return; giroTaller -= (e.clientX - x0)*.012; x0 = e.clientX; });
-  for (const ev of ['pointerup','pointercancel','lostpointercapture']) v.addEventListener(ev, () => { id = null; });
+  const v = document.getElementById('gVista'), dedos = new Map();
+  let dist0 = 0, zoom0 = 1;
+  const dos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  v.addEventListener('pointerdown', e => { dedos.set(e.pointerId, {x:e.clientX, y:e.clientY}); v.setPointerCapture(e.pointerId); cam.hold = 0; cam.pausa = 4; if (dedos.size === 2){ dist0 = dos() || 1; zoom0 = cam.zoom; } });
+  v.addEventListener('pointermove', e => {
+    const d = dedos.get(e.pointerId); if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; cam.pausa = 4;
+    if (dedos.size >= 2) cam.zoom = Math.max(.55, Math.min(1.6, zoom0*dist0/(dos() || 1)));
+    else { giroTaller -= dx*.012; cam.alt = Math.max(-.7, Math.min(1.8, cam.alt + dy*.012)); }
+  });
+  v.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(.55, Math.min(1.6, cam.zoom*(1 + e.deltaY*.001))); cam.pausa = 4; }, {passive:false});
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) v.addEventListener(ev, e => { dedos.delete(e.pointerId); });
 }
 
 /* ----- Ajustes (volumen, vibración, sensibilidad) ----- */
@@ -2448,15 +2456,165 @@ function accionTaller(act, t){
     const op = lista && lista.find(o => String(o[0]) === String(v));
     const nv = op ? (op.length === 2 ? op[1] : op[2]) : 99;
     if (!op || nivelPro() < nv) return avisarGaraje('Se desbloquea en el nivel ' + nv), true;
-    e[k] = v; if (k === 'h') aplicarStats(); reconstruirExterior(); ruido(.05, 2600, 2000, .04); return true;
+    e[k] = v; if (k === 'h') aplicarStats(); reconstruirExterior(); pulsoSala(); focoSala(k); ruido(.05, 2600, 2000, .04); return true;
   }
   if (act === 'preG' || act === 'preC'){
     const i = +t.dataset.i, pr = PRO.presets[id] = PRO.presets[id] || [null, null, null];
     if (act === 'preG'){ pr[i] = JSON.stringify(est(id)); avisarGaraje('Estilo guardado en el preset ' + (i + 1)); }
-    else if (pr[i]){ Object.assign(est(id), JSON.parse(pr[i])); aplicarStats(); reconstruirExterior(); avisarGaraje('Preset ' + (i + 1) + ' cargado'); }
+    else if (pr[i]){ Object.assign(est(id), JSON.parse(pr[i])); aplicarStats(); reconstruirExterior(); pulsoSala(); focoSala('pintura'); avisarGaraje('Preset ' + (i + 1) + ' cargado'); }
     return true;
   }
   return false;
+}
+
+/* ---------- Showroom del taller: sala de exposición con sueloSala espejo, focos, entorno de estudio y cámara de cine ---------- */
+const CAPA_SALA = 1;
+const sala = new THREE.Group(); scene.add(sala);
+const salaMats = [];
+const lienzoSala = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const mbSala = o => { const m = new THREE.MeshBasicMaterial({fog:false, ...o}); salaMats.push(m); return m; };
+const acento = new THREE.Color(0x37d6ff), acentoMeta = new THREE.Color(0x37d6ff);
+let salaFlash = 0, salaScan = 0;
+
+// Suelo: reflejo del vehículo bajo un cristal oscuro con baldosas y un pozo de luz central
+const texSuelo = lienzoSala(512, 512, (g, w, h) => {
+  const r = g.createRadialGradient(w/2, h/2, 10, w/2, h/2, w/2);
+  r.addColorStop(0, 'rgba(60,66,84,.50)'); r.addColorStop(.35, 'rgba(24,26,36,.70)'); r.addColorStop(.8, 'rgba(8,9,13,.92)'); r.addColorStop(1, 'rgba(5,5,8,1)');
+  g.fillStyle = r; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1.5;
+  for (let i = 0; i <= 16; i++){ const p = i*w/16; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+});
+const sueloSala = new THREE.Mesh(new THREE.CircleGeometry(19, 64).rotateX(-Math.PI/2), mbSala({map:texSuelo, transparent:true, depthWrite:true}));
+sueloSala.position.y = -.004; sala.add(sueloSala);
+
+// Anillos luminosos del escenario (toman el color del neón del vehículo)
+const matAnillo = mbSala({color:0xffffff, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false});
+const anillos = [[3.25, 3.36], [4.5, 4.55], [7.2, 7.24]].map(([a, b]) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 96).rotateX(-Math.PI/2), matAnillo); m.position.y = .012; sala.add(m); return m; });
+const matScan = mbSala({color:0xffffff, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false});
+const anilloScan = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 96).rotateX(-Math.PI/2), matScan); anilloScan.position.y = .014; sala.add(anilloScan);
+
+// Paredes con paneles y banda luminosa, y techo
+const texPared = lienzoSala(1024, 256, (g, w, h) => {
+  g.fillStyle = '#16171f'; g.fillRect(0, 0, w, h);
+  const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.65)'); v.addColorStop(.55, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++){ g.fillStyle = i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.18)'; g.fillRect(i*64, 0, 64, h); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(i*64, 0, 2, h); }
+  g.fillStyle = '#ffffff'; g.shadowColor = '#ffffff'; g.shadowBlur = 18; g.fillRect(0, h*.62, w, 7);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.shadowBlur = 0; g.fillRect(0, h*.2, w, 3);
+});
+texPared.wrapS = THREE.RepeatWrapping; texPared.repeat.set(2, 1);
+const matPared = mbSala({map:texPared, color:0xffffff, side:THREE.BackSide});
+const pared = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 11, 64, 1, true), matPared); pared.position.y = 5.5; sala.add(pared);
+const techo = new THREE.Mesh(new THREE.CircleGeometry(19, 48).rotateX(Math.PI/2), mbSala({color:0x07070b})); techo.position.y = 11; sala.add(techo);
+
+// Columnas de luz alrededor para dar profundidad al girar
+const matTubo = mbSala({color:0xffffff});
+for (let i = 0; i < 10; i++){
+  const a = i/10*Math.PI*2 + .3, tubo = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 9.5, 8), matTubo);
+  tubo.position.set(Math.sin(a)*12.5, 4.75, Math.cos(a)*12.5); sala.add(tubo);
+}
+// Haz de foco desde el techo
+const texHaz = lienzoSala(8, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#000'); l.addColorStop(.6, '#202830'); l.addColorStop(1, '#8a97a8'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+const haz = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 5.2, 10.5, 40, 1, true), mbSala({map:texHaz, transparent:true, opacity:.2, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide}));
+haz.position.y = 5.2; sala.add(haz);
+// Motas de polvo en el aire
+const N_POLVO = 140, gPolvo = new THREE.BufferGeometry(), pPolvo = new Float32Array(N_POLVO*3);
+for (let i = 0; i < N_POLVO; i++){ const a = Math.random()*6.283, r = 1 + Math.random()*8; pPolvo[i*3] = Math.sin(a)*r; pPolvo[i*3+1] = Math.random()*8; pPolvo[i*3+2] = Math.cos(a)*r; }
+gPolvo.setAttribute('position', new THREE.BufferAttribute(pPolvo, 3));
+const polvo = new THREE.Points(gPolvo, new THREE.PointsMaterial({color:0xdde6ff, size:2.2, sizeAttenuation:false, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
+polvo.frustumCulled = false; sala.add(polvo);
+sala.traverse(o => o.layers.set(CAPA_SALA));
+
+// Reflejo: copia invertida del vehículo bajo el sueloSala
+const reflejo = new THREE.Group(); reflejo.scale.y = -1; scene.add(reflejo);
+reflejo.layers.set(CAPA_SALA);
+
+// Entorno de estudio para los reflejos de la pintura: cajas de luz sobre fondo oscuro
+const entEstudio = new THREE.Scene();
+entEstudio.add(new THREE.Mesh(new THREE.SphereGeometry(60, 24, 16), new THREE.MeshBasicMaterial({color:0x06070b, side:THREE.BackSide})));
+const panelEst = (w, h, x, y, z, col, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k), side:THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 0, 0); entEstudio.add(m); };
+panelEst(36, 16, 0, 34, 0, 0xffffff, 5);
+panelEst(7, 28, -34, 7, 8, 0xffffff, 4.2);
+panelEst(7, 28, 34, 7, -6, 0xbfe4ff, 3.6);
+panelEst(30, 5, 0, 9, -38, 0xffffff, 3.2);
+panelEst(24, 3, 0, 3, 36, 0xffe6c8, 1.6);
+let envEst = null, salaActiva = false, luzGuard = null, tClon = 0, salaSucia = true, ticTrav = 0;
+
+function pulsoSala(){ salaFlash = 1; salaScan = 1; salaSucia = true; }
+
+function salaCapas(){
+  for (const raiz of [cocheJ, moto]) raiz.traverse(o => o.layers.enable(CAPA_SALA));
+}
+function salaClonar(){
+  while (reflejo.children.length) reflejo.remove(reflejo.children[0]);
+  const raiz = E.vehiculo === 'moto' ? moto : cocheJ;
+  const c = raiz.clone(true); c.traverse(o => { o.layers.set(CAPA_SALA); if (o.isMesh && o.material && o.material.opacity < 1) o.renderOrder = 2; });
+  reflejo.add(c);
+}
+
+function salaFrame(dt, enT){
+  if (enT !== salaActiva){
+    salaActiva = enT;
+    if (enT){
+      if (!envEst){ envEst = pmrem.fromScene(entEstudio, 0, .1, 200); }
+      luzGuard = {sol:luzSol.position.clone(), rel:luzRelleno.position.clone(), solC:luzSol.color.clone(), relC:luzRelleno.color.clone()};
+      salaSucia = true; giroTaller = 0;
+    } else {
+      camera.layers.set(0);
+      if (luzGuard){ luzSol.position.copy(luzGuard.sol); luzRelleno.position.copy(luzGuard.rel); luzSol.color.copy(luzGuard.solC); luzRelleno.color.copy(luzGuard.relC); }
+      if (envRT) conEntorno.forEach(m => { m.envMap = envRT.texture; });
+      reflejo.children.length = 0; reflejo.clear();
+    }
+  }
+  if (!enT) return;
+  camera.layers.set(CAPA_SALA);
+  sala.position.x = reflejo.position.x = E.x;
+  ticTrav -= dt; if (ticTrav <= 0){ ticTrav = .25; salaCapas(); conEntorno.forEach(m => { if (m.envMap !== envEst.texture){ m.envMap = envEst.texture; m.needsUpdate = true; } }); }
+  tClon -= dt; if (salaSucia || tClon <= 0){ salaClonar(); salaSucia = false; tClon = .7; }
+  // Color de acento: el del neón del vehículo
+  const e = est(idActivo()); acentoMeta.set(e.ne && e.mo !== 'arco' ? e.ne : (e.mo === 'arco' ? new THREE.Color().setHSL((E.reloj*.12) % 1, 1, .55) : 0x4aa8ff));
+  acento.lerp(acentoMeta, 1 - Math.exp(-4*dt));
+  salaFlash = Math.max(0, salaFlash - dt*1.8); salaScan = Math.max(0, salaScan - dt*.9);
+  matAnillo.color.copy(acento).multiplyScalar(.7 + salaFlash*1.4);
+  matPared.color.copy(acento).lerp(metaCol.set(0xffffff), .35).multiplyScalar(.9 + salaFlash*.5);
+  matTubo.color.copy(acento).lerp(metaCol.set(0xffffff), .55);
+  const s = 1 + (1 - salaScan)*7; anilloScan.scale.setScalar(s*1.0); matScan.opacity = salaScan*.8; matScan.color.copy(acento).lerp(metaCol.set(0xffffff), .4);
+  haz.material.opacity = .2 + salaFlash*.35;
+  polvo.rotation.y += dt*.03; const p = gPolvo.attributes.position; for (let i = 0; i < N_POLVO; i++){ let y = p.getY(i) + dt*.08*(1 + (i%5)*.2); if (y > 8) y = 0; p.setY(i, y); } p.needsUpdate = true;
+  // Luces de estudio: principal cálida arriba-izquierda, contraluz del color del neón
+  hemi.color.set(0x8da0c8); hemi.groundColor.set(0x14141c); hemi.intensity = .75;
+  luzSol.position.set(-8, 11, 7); luzSol.color.set(0xfff1de); luzSol.intensity = 2.5;
+  luzRelleno.position.set(7, 5, -9); luzRelleno.color.copy(acento).lerp(metaCol.set(0xffffff), .25); luzRelleno.intensity = 2.0 + salaFlash;
+}
+
+/* Cámara de cine: órbita automática, planos que se acercan a la pieza que tocas, zoom con dos dedos y altura arrastrando */
+const cam = {thA:.6, w:0, hold:0, foco:null, zoom:1, alt:0, pausa:0, th:0, R:9, h:2, tx:0, ty:.6, tz:0};
+const MAPA_FOCO = {ll:'rueda', di:'rueda', h:'lado', al:'atras', kt:'frente', vi:'lado', vc:'lado', ti:'tres', pintura:'tres', acabado:'tres', ne:'bajo', mo:'bajo', fa:'frente', fl:'atras'};
+function focoSala(k){
+  const tipo = MAPA_FOCO[k]; if (!tipo) return;
+  const moto_ = E.vehiculo === 'moto', L = moto_ ? 2.1 : ((TIPOS[idActivo()] || {}).l || 4.4);
+  const F = {
+    lado:  {th:1.571, R:L*1.0 + 3.2, h:1.1, ty:.6, tz:0},
+    rueda: {th:2.15, R:L*.3 + 4.2, h:.9, ty:.4, tz:-L*.28, tx:.2},
+    atras: {th:.35, R:L*.7 + 3.2, h:1.5, ty:.8, tz:L*.3},
+    frente:{th:2.85, R:L*.7 + 3.0, h:1.0, ty:.6, tz:-L*.3},
+    tres:  {th:2.45, R:L*1.0 + 3.4, h:1.7, ty:.6, tz:0},
+    bajo:  {th:1.15, R:L*.9 + 2.8, h:.4, ty:.18, tz:0}
+  }[tipo];
+  cam.foco = {tx:0, ...F}; cam.hold = 3.6;
+}
+function camaraTaller(dt, esMoto){
+  const k = innerWidth > innerHeight ? 1.05 : 1.6;
+  cam.pausa = Math.max(0, cam.pausa - dt); cam.hold = Math.max(0, cam.hold - dt);
+  if (!cam.pausa) cam.thA += dt*.32;
+  cam.w = suave(cam.w, cam.hold > 0 && cam.foco ? 1 : 0, cam.hold > 0 ? 3.2 : 1.8, dt);
+  const thO = cam.thA + giroTaller, RO = (esMoto ? 5.4 : 8.2)*k*cam.zoom, hO = (esMoto ? 1.5 : 1.9) + Math.sin(cam.thA*.7)*.25 + cam.alt;
+  let x = Math.sin(thO)*RO, y = hO, z = Math.cos(thO)*RO, tx = 0, ty = esMoto ? .95 : .8, tz = 0;
+  if (cam.w > .001 && cam.foco){
+    const f = cam.foco, th = f.th + giroTaller, R = f.R*k*cam.zoom, w = cam.w;
+    x += (Math.sin(th)*R - x)*w; y += (f.h + cam.alt - y)*w; z += (Math.cos(th)*R - z)*w;
+    tx += (f.tx - tx)*w; ty += (f.ty - ty)*w; tz += (f.tz - tz)*w;
+  }
+  camera.position.set(E.x + x, y, z); camera.lookAt(E.x + tx, ty, tz);
 }
 
 const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1};
@@ -2825,6 +2983,7 @@ function dibujar(dt, s, real){
     }
   }
 
+  salaFrame(dt, E.vistaMenu && !$('garaje').hidden);
   // Cámara
   const vertical = camera.aspect < 1;
   E.golpe = Math.max(0, E.golpe - real*2.5);
@@ -2832,10 +2991,11 @@ function dibujar(dt, s, real){
   camera.up.set(0,1,0);
   let enCockpit = false;
   if (E.vistaMenu){   // en el menú, la cámara gira alrededor del vehículo
-    const enT = !$('garaje').hidden, R = (esMoto ? 4.4 : 6.4)*(enT ? (innerWidth > innerHeight ? 1.2 : 1.55) : 1), th = E.reloj*.4 + .5 + giroTaller;
-    camX = E.x;
-    camera.position.set(E.x + Math.sin(th)*R, (esMoto ? 1.5 : 1.9) + Math.sin(th*.7)*.25, Math.cos(th)*R);
-    camera.lookAt(E.x, esMoto ? .95 : .85, 0);
+    const enT = !$('garaje').hidden; camX = E.x;
+    if (enT) camaraTaller(dt, esMoto);
+    else { const R = esMoto ? 4.4 : 6.4, th = E.reloj*.4 + .5;
+      camera.position.set(E.x + Math.sin(th)*R, (esMoto ? 1.5 : 1.9) + Math.sin(th*.7)*.25, Math.cos(th)*R);
+      camera.lookAt(E.x, esMoto ? .95 : .85, 0); }
   } else if (fpMoto){   // moto: siempre en primera persona, con los ojos del piloto
     enCockpit = true;
     camX = suave(camX, E.x, 26, dt);
