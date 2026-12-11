@@ -130,6 +130,17 @@ body.directo #aviso{top:31%}body.directo #zona{top:43%}
 #tFreno b{font-size:24px}
 #tCab{right:calc(env(safe-area-inset-right) + 34px);bottom:calc(env(safe-area-inset-bottom) + 156px);width:82px;height:82px;font-size:11px;border-color:#7dd8ffcc}
 #tCab b{font-size:24px}
+#zGiro{width:42%}
+#tGas{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 22px);width:62px;height:min(250px,46%);pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center}
+#tGasR{position:relative;flex:1;width:46px;border-radius:23px;background:#140d0acc;border:3px solid #ffc83acc;overflow:hidden}
+#tGasF{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(0deg,#3fbf4a,#ffd24a 70%,#ff6a3a)}
+#tGasK{position:absolute;left:3px;right:3px;height:8px;border-radius:4px;background:#fff;box-shadow:0 0 8px #000a;bottom:calc(100% - 8px)}
+#tGasT{font-size:11px;font-weight:900;margin-top:4px;text-shadow:0 1px 3px #000}
+#tTurbo{right:calc(env(safe-area-inset-right) + 88px) !important;width:104px !important;height:104px !important}
+#tFreno{right:calc(env(safe-area-inset-right) + 100px) !important;bottom:calc(env(safe-area-inset-bottom) + 136px) !important;width:76px !important;height:76px !important}
+#tCab{right:calc(env(safe-area-inset-right) + 196px) !important;bottom:calc(env(safe-area-inset-bottom) + 22px) !important;width:74px !important;height:74px !important}
+@media (orientation:landscape){#tFreno{right:calc(env(safe-area-inset-right) + 204px) !important;bottom:calc(env(safe-area-inset-bottom) + 22px) !important}#tCab{right:calc(env(safe-area-inset-right) + 100px) !important;bottom:calc(env(safe-area-inset-bottom) + 136px) !important}}
+body.coche #tCab{display:none}
 #ayudaT{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;background:#000b;font-weight:800;font-size:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:7;max-width:80%}
 #ayudaT.ver{opacity:1}
 body.coche #tCab{display:none}
@@ -140,6 +151,7 @@ body.enmenu #tactil,body.enmenu #hud,body.enmenu #cabm,body.enmenu #combo{visibi
 <div id="tactil">
   <div id="zGiro"><div class="guia"><span>◀</span><small>ARRASTRA PARA GIRAR</small><span>▶</span></div></div>
   <div id="joyBase"></div><div id="joyDedo"></div>
+  <div id="tGas"><div id="tGasR"><i id="tGasF"></i><b id="tGasK"></b></div><span id="tGasT">GAS 100%</span></div>
   <button id="tTurbo" data-k="turbo"><b>🔥</b><span>TURBO</span></button>
   <button id="tFreno" data-k="freno"><b>■</b><span>FRENO</span></button>
   <button id="tCab" data-k="cab"><b>▲</b><span>CABALLITO</span></button>
@@ -239,7 +251,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v8</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v9</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -293,7 +305,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v8 · 11/12 19:31</div>
+<div id="version">v9 · 11/12 19:36</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1166,12 +1178,75 @@ function animarCabina(dt, kmh, llueve){
 
 let cuadroEspejo = 0;
 function dibujarEspejo(camX){
-  if (!cabina.visible || ++cuadroEspejo % 2) return;
+  if (!(cabina.visible || cm.visible) || ++cuadroEspejo % 2) return;
   espejoCam.position.set(camX, 1.3, .2);
   espejoCam.lookAt(camX - uCurva.value*0, 1.1, 40);
-  const vis = cabina.visible; cabina.visible = false;
+  const vis = cabina.visible, vis2 = cm.visible; cabina.visible = false; cm.visible = false;
   renderer.setRenderTarget(espejoRT); renderer.render(scene, espejoCam); renderer.setRenderTarget(null);
-  cabina.visible = vis;
+  cabina.visible = vis; cm.visible = vis2;
+}
+
+/* ---------- Cabina de la moto (primera persona): manillar, manos, cuadro digital, tanque y retrovisores ---------- */
+const cm = new THREE.Group(); camera.add(cm); cm.visible = false;
+const barraM = new THREE.Group(); barraM.position.set(0, -.40, -.62); cm.add(barraM);
+const TRAJE = '#2d3743', GUANTE = '#1b1b1e', NUDILLO = '#3c3c44', GOMA_C = '#0e0e10';
+mallaCab([
+  [caja(.78,.028,.028), '#9a9ca0', 0,0,0],
+  [new THREE.CylinderGeometry(.024,.024,.15,8), GOMA_C, -.37,0,0, 0,0,Math.PI/2], [new THREE.CylinderGeometry(.024,.024,.15,8), GOMA_C, .37,0,0, 0,0,Math.PI/2],
+  [caja(.3,.03,.09), '#202024', 0,-.01,-.1],                        // tija
+  [caja(.012,.012,.14), '#8d8f92', -.29,.012,-.07, 0,.18,0], [caja(.012,.012,.14), '#8d8f92', .29,.012,-.07, 0,-.18,0],   // manetas
+  // guantes y antebrazos
+  [caja(.105,.09,.13), GUANTE, -.37,.035,.02], [caja(.105,.09,.13), GUANTE, .37,.035,.02],
+  [caja(.1,.025,.1), NUDILLO, -.37,.085,-.02], [caja(.1,.025,.1), NUDILLO, .37,.085,-.02],
+  [cable(V(-.37,.05,.09), V(-.33,.2,.5), .048), TRAJE, 0,0,0], [cable(V(.37,.05,.09), V(.33,.2,.5), .048), TRAJE, 0,0,0],
+], barraM);
+// cuadro digital orientado hacia los ojos
+const lienzoCm = document.createElement('canvas'); lienzoCm.width = 256; lienzoCm.height = 128;
+const texCm = new THREE.CanvasTexture(lienzoCm); texCm.colorSpace = THREE.SRGBColorSpace;
+const cuadroMoto = new THREE.Group(); cuadroMoto.position.set(0, -.31, -.72); cuadroMoto.rotation.x = -.62; cm.add(cuadroMoto);
+cuadroMoto.add(new THREE.Mesh(new THREE.BoxGeometry(.25,.125,.03), new THREE.MeshLambertMaterial({color:0x0f0f12, fog:false})));
+const pantallaMoto = new THREE.Mesh(new THREE.PlaneGeometry(.225,.1), new THREE.MeshBasicMaterial({map:texCm, fog:false})); pantallaMoto.position.z = .0165; cuadroMoto.add(pantallaMoto);
+// tanque con la pintura de la moto y parte superior del carenado
+const matTanque = new THREE.MeshLambertMaterial({color:0x8a2019, fog:false});
+const tanque = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), matTanque); tanque.scale.set(.2,.1,.36); tanque.position.set(0, -.52, -.36); cm.add(tanque);
+mallaCab([
+  [caja(.34,.04,.1), '#18181b', 0,-.48,-.74, -.1], [caja(.03,.5,.03), '#8d8f92', -.13,-.62,-.74, .15], [caja(.03,.5,.03), '#8d8f92', .13,-.62,-.74, .15],
+  [caja(.11,.075,.05), '#ffe9b0', 0,-.5,-1.02],
+], cm);
+// retrovisores: enseñan lo que viene detrás
+const espejosMoto = [-1, 1].map(s => {
+  const g = new THREE.Group(); g.position.set(s*.43, -.10, -.66); g.rotation.set(-.12, -s*.38, 0); cm.add(g);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(.14,.09,.025), new THREE.MeshLambertMaterial({color:0x14100e, fog:false})));
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(.125,.078), new THREE.MeshBasicMaterial({map:espejoRT.texture, fog:false, color:0xcccccc})); pl.position.z = .014; g.add(pl);
+  mallaCab([[cable(V(s*-.06,-.05,0), V(s*-.12,-.3,.02), .014), '#202024', 0,0,0]], g);
+  return g;
+});
+{ const t = lienzoCm.getContext('2d'); t.fillStyle = '#05080a'; t.fillRect(0,0,256,128); texCm.needsUpdate = true; }
+let tCuadro = 0, kmhCm = -1;
+function animarMoto(dt, kmh, vertical){
+  barraM.scale.x = vertical ? .5 : 1; espejosMoto.forEach((g, i) => g.position.x = (i ? 1 : -1)*(vertical ? .245 : .43));
+  barraM.rotation.y = suave(barraM.rotation.y, -E.lean*.3, 12, dt);
+  barraM.rotation.z = suave(barraM.rotation.z, -E.lean*.05, 10, dt);
+  const v = clamp(kmh/260, 0, 1), turb = E.jugando && E.vib !== undefined ? 0 : 0;
+  const tiem = E.t;
+  cm.position.y = (vertical ? .17 : .02) + (Math.sin(tiem*61)*.0016 + Math.sin(tiem*37)*.001)*v + (E.golpe > 0 ? (Math.random()-.5)*.02*E.golpe : 0);
+  cm.position.x = Math.sin(tiem*43)*.0009*v;
+  cm.rotation.z = suave(cm.rotation.z, -E.lean*.035, 6, dt);
+  matTanque.color.copy(M.rojo.color);
+  tCuadro -= dt;
+  const k = Math.round(kmh);
+  if (tCuadro <= 0 && (k !== kmhCm || E.turbo !== undefined)){
+    tCuadro = .06; kmhCm = k;
+    const t = lienzoCm.getContext('2d'); t.clearRect(0,0,256,128);
+    t.fillStyle = '#0a1014'; t.fillRect(0,0,256,128);
+    t.textAlign = 'center'; t.fillStyle = '#ffb02e'; t.font = '800 74px sans-serif'; t.fillText(String(k), 112, 76);
+    t.font = '700 20px sans-serif'; t.fillStyle = '#c9a15a'; t.fillText('KM/H', 214, 76);
+    t.fillStyle = '#26323a'; t.fillRect(16, 94, 224, 14); t.fillStyle = E.turbo > .25 ? '#3fe0ff' : '#ff6a3a'; t.fillRect(16, 94, 224*clamp(E.turbo, 0, 1), 14);
+    t.fillStyle = '#ffffff66'; t.font = '700 14px sans-serif'; t.fillText('TURBO', 128, 124);
+    // régimen: barras que se encienden con la velocidad
+    for (let i = 0; i < 16; i++){ t.fillStyle = i/16 < clamp(kmh/300, 0, 1) ? (i > 11 ? '#ff3b2a' : i > 7 ? '#ffb02e' : '#7dff8a') : '#1b252b'; t.fillRect(16 + i*14.2, 10, 11, 14); }
+    texCm.needsUpdate = true;
+  }
 }
 
 /* ---------- Caballito ---------- */
@@ -2184,6 +2259,16 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (MAPA[e.code]) teclas[MAPA[e.code]] = false; });
 /* Táctil: izquierda = volante analógico (arrastra; abajo = frenar, arriba = caballito); derecha = TURBO / FRENO / CABALLITO. El acelerador va solo. */
+dedo.nivel = 1;
+{
+  const r = $('tGasR'), caja = $('tGas'); let id = null;
+  const poner = v => { dedo.nivel = clamp(v, 0, 1); $('tGasF').style.height = (dedo.nivel*100) + '%'; $('tGasK').style.bottom = 'calc(' + (dedo.nivel*100) + '% - ' + (dedo.nivel*8) + 'px)'; $('tGasT').textContent = 'GAS ' + Math.round(dedo.nivel*100) + '%'; };
+  const leer = e => { const b = r.getBoundingClientRect(); poner(1 - (e.clientY - b.top)/b.height); };
+  caja.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; caja.setPointerCapture(id); dedo.auto = true; document.body.classList.remove('conmando'); leer(e); });
+  caja.addEventListener('pointermove', e => { if (e.pointerId === id) leer(e); });
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) caja.addEventListener(ev, e => { if (e.pointerId === id) id = null; });
+  poner(1);
+}
 const flags = {btnFreno:false, zonaFreno:false, btnCab:false, zonaCab:false};
 const sincronizar = () => { dedo.freno = flags.btnFreno || flags.zonaFreno; dedo.cab = flags.btnCab || flags.zonaCab; };
 const vibra = ms => { try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
@@ -2289,7 +2374,7 @@ function jugar(){
   if (E.dist < 1 && !NET.carrera){
     if (dedo.auto && !mando){
       let n = 0; try{ n = +localStorage.getItem('autopista.ayudaT') || 0; localStorage.setItem('autopista.ayudaT', n + 1); }catch(e){}
-      if (n < 4){ const a = $('ayudaT'); a.innerHTML = 'Arrastra a la izquierda para <b>girar</b><br>↓ abajo = <b>frenar</b>' + (E.vehiculo === 'moto' ? ' · ↑ arriba = <b>caballito</b>' : '') + '<br>🔥 TURBO a la derecha · el acelerador va solo'; a.classList.add('ver'); setTimeout(() => a.classList.remove('ver'), 5200); }
+      if (n < 4){ const a = $('ayudaT'); a.innerHTML = 'Arrastra a la izquierda para <b>girar</b><br>↓ abajo = <b>frenar</b>' + (E.vehiculo === 'moto' ? ' · ↑ arriba = <b>caballito</b>' : '') + '<br>Palanca de <b>GAS</b> a la derecha: súbela o bájala<br>🔥 TURBO solo mientras lo mantienes pulsado'; a.classList.add('ver'); setTimeout(() => a.classList.remove('ver'), 5200); }
     } else avisar(mando ? 'MANTÉN R2' : 'MANTÉN ACELERAR', 'para arrancar', '#ffe08a');
   }
 }
@@ -2352,7 +2437,7 @@ function paso(dt, pad){
   const freno = Math.max(pad.freno, (teclas.freno||dedo.freno)?1:0);
   const quiereTurbo = (pad.turbo || teclas.turbo || dedo.turbo) && E.turbo > .02 && !freno;
   // Velocidad 100 % tuya: R2 (analógico), ACELERAR o flecha arriba / W. Si sueltas, va perdiendo velocidad
-  const gas = Math.max(pad.gas > .08 ? pad.gas : 0, (teclas.gas || dedo.gas || (dedo.auto && !mando)) ? 1 : 0);   // en pantalla táctil el acelerador va solo
+  const gas = Math.max(pad.gas > .08 ? pad.gas : 0, (teclas.gas || dedo.gas) ? 1 : 0, (dedo.auto && !mando) ? dedo.nivel : 0);   // táctil: palanca de gas a la derecha, la dejas donde quieras
 
   // Velocidad (m/s): máxima 274 km/h, turbo 345
   const S = E.stats || {vmax:76, acel:26, giro:1, turbo:1, turboVel:1.26, freno:1};
@@ -2433,9 +2518,9 @@ function dibujar(dt, s, real){
   $('borde').style.setProperty('--c', css); $('combo').style.setProperty('--c', css);
 
   const esMoto = E.vehiculo === 'moto', cabinaOn = enCabina();
-  moto.visible = esMoto; cocheJ.visible = !esMoto && !cabinaOn && (E.vistaMenu || E.camara !== 2); cabina.visible = cabinaOn;
-  const tCaida = clamp(1.4 - E.caida, 0, 1.4), qCaida = clamp(tCaida*3, 0, 1);
   const fpMoto = esMoto && !E.vistaMenu;
+  moto.visible = esMoto && !fpMoto; cm.visible = fpMoto; cocheJ.visible = !esMoto && !cabinaOn && (E.vistaMenu || E.camara !== 2); cabina.visible = cabinaOn;
+  const tCaida = clamp(1.4 - E.caida, 0, 1.4), qCaida = clamp(tCaida*3, 0, 1);
   if (fpMoto !== modoFP){ modoFP = fpMoto; for (const c of piloto.children) c.visible = !fpMoto; }
 
   if (esMoto){
@@ -2485,7 +2570,8 @@ function dibujar(dt, s, real){
     camera.position.set(camX - E.lean*.05 + (Math.random()-.5)*sac, ojoY + (Math.random()-.5)*sac, ojoZ);
     camera.lookAt(camX + uCurva.value*400, -3.6 + Math.tan(Math.min(cb, 1.2))*38 - (E.fin ? qCaida*.6 : 0), -40);
     camera.rotateZ(-E.lean*lerp(.2, .38, s.f)*.5 - (E.fin ? E.ladoCaida*qCaida*.7 : 0));
-    camera.fov = suave(camera.fov, (vertical ? 88 : 82) + s.f*10, 2, dt);
+    camera.fov = suave(camera.fov, (vertical ? 80 : 78) + s.f*10, 2, dt);
+    animarMoto(dt, E.v*3.6, vertical);
   } else if (cabinaOn){
     enCockpit = true;
     camX = suave(camX, E.x, 26, dt);
