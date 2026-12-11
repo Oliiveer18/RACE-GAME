@@ -291,7 +291,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v19</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v20</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -345,7 +345,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v19 · 11/12 20:39</div>
+<div id="version">v20 · 11/12 20:44</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -3538,7 +3538,7 @@ function dibujar(dt, s, real){
     const sac = E.golpe*.035, cb = E.fin && E.volcado ? 0 : E.cab, vib = E.jugando ? Math.sin(E.t*47)*.0022*clamp(E.v/45, 0, 1.4) : 0;
     const ojoY = 1.38 + Math.sin(cb)*.95 + vib - (E.fin ? qCaida*.9 : 0), ojoZ = .1 + (1 - Math.cos(cb))*.5 - (E.fin ? qCaida*.2 : 0);
     camera.position.set(camX - E.lean*.05 + (Math.random()-.5)*sac, ojoY + (Math.random()-.5)*sac, ojoZ);
-    camera.lookAt(camX + uCurva.value*400, -3.6 + clamp(E.acelS || 0, -45, 30)*.05 + Math.tan(Math.min(cb, 1.2))*38*lerp(1, .06, clamp(cb/.5, 0, 1)) - (E.fin ? qCaida*.6 : 0), -40);   // en caballito la cámara compensa y se sigue viendo la carretera
+    camera.lookAt(camX + uCurva.value*400, -3.6 + clamp(E.acelS || 0, -45, 30)*.05 + Math.tan(Math.min(cb, 1.2))*38*.13 - (E.fin ? qCaida*.6 : 0), -40);   // en caballito la cámara compensa y se sigue viendo la carretera
     camera.rotateZ(-E.lean*lerp(.2, .38, s.f)*.5 - (E.fin ? E.ladoCaida*qCaida*.7 : 0));
     camera.fov = suave(camera.fov, (vertical ? 80 : 78) + s.f*10 + (E.fovT||0)*7, 2, dt);
     animarMoto(dt, E.v*3.6, vertical);
