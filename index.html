@@ -147,7 +147,7 @@ body.cabina #rivalHud{top:calc(env(safe-area-inset-top) + 108px)}
 </style>
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE</h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v2</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -1289,9 +1289,10 @@ async function crearSala(){
   const abrir = (n) => {
     const cod = String(Math.floor(10000 + Math.random()*90000));
     const p = nuevoPeer(PREFIJO_SALA + cod);
-    p.on('open', () => { NET.peer = p; NET.codigo = cod; $('codigo').textContent = cod; $('onAyuda').textContent = 'Dile este código a tu amigo'; $('onEmpezar').hidden = true; onPanel('sala'); onEstado('Esperando a tu amigo…'); });
-    p.on('connection', c => { if (NET.conn && NET.conn.open){ c.close(); return; } engancharConexion(c); });
-    p.on('error', e => { if (e.type === 'unavailable-id' && n < 6){ try{ p.destroy(); }catch(x){} abrir(n + 1); } else onEstado('Fallo de conexión (' + e.type + '). Prueba otra vez.'); });
+    const plazo = setTimeout(() => onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'), 10000);
+    p.on('open', () => { clearTimeout(plazo); NET.peer = p; NET.codigo = cod; $('codigo').textContent = cod; $('onAyuda').textContent = 'Dile este código a tu amigo'; $('onEmpezar').hidden = true; onPanel('sala'); onEstado('Esperando a tu amigo…'); });
+    p.on('connection', c => { if (NET.conn && NET.conn.open){ c.close(); return; } onEstado('Tu amigo está entrando…'); engancharConexion(c); });
+    p.on('error', e => { clearTimeout(plazo); if (e.type === 'unavailable-id' && n < 6){ try{ p.destroy(); }catch(x){} abrir(n + 1); } else onEstado('Fallo del servidor de salas: ' + e.type + (e.message ? ' · ' + e.message : '')); });
     p.on('disconnected', () => { try{ p.reconnect(); }catch(e){} });
   };
   abrir(0);
@@ -1303,9 +1304,10 @@ async function unirse(cod){
   try{ await cargarPeer(); }catch(e){ return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
   NET.rol = 'invitado';
   const p = nuevoPeer(); NET.peer = p;
-  const plazo = setTimeout(() => { if (!NET.conn || !NET.conn.open){ onEstado('No se pudo conectar. Revisa el código o prueba con otra red.'); } }, 15000);
-  p.on('open', () => { const c = p.connect(PREFIJO_SALA + cod, {serialization:'json', reliable:true}); engancharConexion(c); });
-  p.on('error', e => { clearTimeout(plazo); onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código.' : 'Fallo de conexión (' + e.type + ').'); });
+  const plazo = setTimeout(() => { if (!NET.peer || !NET.peer.open) onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); }, 10000);
+  const plazo2 = setTimeout(() => { if (!NET.conn || !NET.conn.open) onEstado('Encontré la sala pero no se abre el canal directo (' + ((NET.conn && NET.conn.peerConnection && NET.conn.peerConnection.iceConnectionState) || '?') + '). Prueba otra vez; si sigue, con datos móviles en uno de los dos.'); }, 25000);
+  p.on('open', () => { clearTimeout(plazo); onEstado('Sala encontrada, abriendo canal directo…'); const c = p.connect(PREFIJO_SALA + cod, {serialization:'json', reliable:true}); engancharConexion(c); c.on('open', () => clearTimeout(plazo2)); });
+  p.on('error', e => { clearTimeout(plazo); clearTimeout(plazo2); onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código (¿sigue abierta la pantalla del que la creó?).' : 'Fallo de conexión: ' + e.type + (e.message ? ' · ' + e.message : '')); });
 }
 function engancharConexion(c){
   NET.conn = c;
@@ -1322,7 +1324,7 @@ function engancharConexion(c){
   if (c.open) abierta(); else c.on('open', abierta);
   c.on('data', recibir);
   c.on('close', perdida);
-  c.on('error', perdida);
+  c.on('error', e => { onEstado('Error del canal: ' + (e && e.type || e)); perdida(); });
 }
 function perdida(){
   if (!NET.conn) return;
