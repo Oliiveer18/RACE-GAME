@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Autopista">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Autopista al Límite</title>
 <meta name="claude:search" content="Juego 3D de conducción en autopista con estética low-poly entre bruma, asfalto mojado y luces rojas. Se elige entre moto (con caballitos) y coche en primera persona con cuadro de relojes y retrovisor. Para móvil, teclado y mando PlayStation 5, con modo vertical para directos. Cuatro escenarios: ciudad al atardecer, túnel, puente sobre la bahía y tormenta. Hay que esquivar coches y camiones; adelantar rozándolos da puntos, combo y turbo.">
@@ -275,6 +276,11 @@ body.enmenu #mon{visibility:hidden}
     <label>🖥️ Calidad gráfica <b id="ajCalT">Auto</b></label><div class="chips" id="ajCal"><button data-c="0" class="tog">Auto</button><button data-c="1" class="tog">Alta</button><button data-c="2" class="tog">Media</button><button data-c="3" class="tog">Baja</button></div>
     <div class="fila2"><span>⚖️ Asistente de caballito</span><button id="ajAsist" class="tog on">ACTIVADO</button></div>
     <div class="fila2"><span>📳 Vibración</span><button id="ajVib" class="tog on">ACTIVADA</button></div>
+    <label>💾 Copia de seguridad <b id="svEst">activa</b></label>
+    <div class="fila2"><button id="svExp" class="sec">COPIAR CÓDIGO</button><button id="svImp" class="sec">CARGAR CÓDIGO</button></div>
+    <textarea id="svTxt" hidden rows="3" placeholder="Código de guardado" style="width:100%;box-sizing:border-box;background:#0008;color:#fff;border:1px solid #fff3;border-radius:10px;padding:8px;font-size:12px"></textarea>
+    <button id="svOk" class="sec" hidden>RESTAURAR</button>
+    <p id="svMsg" style="font-size:11px;opacity:.7;margin:4px 0">Tu progreso se guarda solo, con copia de seguridad. En iPhone: Compartir → Añadir a pantalla de inicio para que Safari no lo borre.</p>
     <button id="ajCerrar" class="sec">LISTO</button>
   </div>
 </div>
@@ -291,7 +297,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v20</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v21</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -345,7 +351,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v20 · 11/12 20:44</div>
+<div id="version">v21 · 11/12 20:48</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2135,7 +2141,7 @@ const PRO_POR_DEFECTO = () => ({v:1, xp:0, monedas:0, actual:'sedan', ultimoCoch
   logros:{}, mision:{dia:'', lista:[]}, recZona:[0,0,0,0]});
 let PRO = PRO_POR_DEFECTO();
 try{ const g = JSON.parse(localStorage.getItem('autopista.pro') || 'null'); if (g && g.v === 1) PRO = Object.assign(PRO_POR_DEFECTO(), g, {st:Object.assign(PRO_POR_DEFECTO().st, g.st || {})}); }catch(e){}
-const guardarPro = () => { try{ localStorage.setItem('autopista.pro', JSON.stringify(PRO)); }catch(e){} };
+const guardarPro = () => { try{ localStorage.setItem('autopista.pro', JSON.stringify(PRO)); }catch(e){} if (typeof respaldar === 'function') respaldar(); };
 
 /* ----- Nivel y XP ----- */
 function nivelDe(xp){ let n = 1; while (n < MAX_NIVEL && xp >= xpNivel(n)){ xp -= xpNivel(n); n++; } return {n, resto:xp, falta:n >= MAX_NIVEL ? 0 : xpNivel(n)}; }
@@ -2469,6 +2475,75 @@ function iniciarAjustes(){
   $('bAjustes').addEventListener('click', () => { activarSonido(); $('ajustes').hidden = false; });
   $('ajCerrar').addEventListener('click', () => { $('ajustes').hidden = true; });
 }
+
+/* ---------- Guardado profesional: copia en IndexedDB, recuperación automática, código de guardado y almacenamiento persistente ---------- */
+const CLAVES_GUARDADO = ['autopista.pro', 'autopista.ajustes', 'autopista.record', 'autopista.caballito', 'autopista.vehiculo', 'autopista.camara', 'autopista.camara.moto', 'autopista.camara.coche', 'autopista.directo'];
+const instantanea = () => { const o = {}; for (const k of CLAVES_GUARDADO){ try{ const v = localStorage.getItem(k); if (v !== null) o[k] = v; }catch(e){} } return o; };
+const hashTxt = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function idb(modo, fn){
+  return new Promise((ok, ko) => {
+    try{
+      const rq = indexedDB.open('autopista', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+      rq.onerror = () => ko(rq.error);
+      rq.onsuccess = () => { const tx = rq.result.transaction('kv', modo), st = tx.objectStore('kv'), r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => ko(tx.error); };
+    }catch(e){ ko(e); }
+  });
+}
+let tRespaldo = 0, ultimoRespaldo = 0;
+function respaldar(){
+  clearTimeout(tRespaldo);
+  tRespaldo = setTimeout(() => {
+    const d = instantanea(); if (!d['autopista.pro']) return;
+    try{ localStorage.setItem('autopista.pro.bak', d['autopista.pro']); }catch(e){}
+    idb('readwrite', st => st.put({t:Date.now(), xp:PRO.xp || 0, d}, 'snap')).then(() => { ultimoRespaldo = Date.now(); estadoGuardado(); }).catch(() => {});
+  }, 1200);
+}
+function restaurarInstantanea(d){ for (const k of CLAVES_GUARDADO) if (d[k] !== undefined){ try{ localStorage.setItem(k, d[k]); }catch(e){} } }
+// Al arrancar: si el guardado normal falta o es más antiguo que la copia, se recupera solo
+idb('readonly', st => st.get('snap')).then(s => {
+  if (!s || !s.d) return;
+  const act = (() => { try{ const g = JSON.parse(localStorage.getItem('autopista.pro') || 'null'); return g && g.v === 1 ? (g.xp || 0) : -1; }catch(e){ return -1; } })();
+  let yaIntentado = false; try{ yaIntentado = sessionStorage.getItem('autopista.rec') === '1'; }catch(e){}
+  if (act < (s.xp || 0) && !yaIntentado){ try{ sessionStorage.setItem('autopista.rec', '1'); }catch(e){} restaurarInstantanea(s.d); location.reload(); }
+  else respaldar();
+}).catch(() => {});
+let persistente = false;
+function pedirPersistencia(){ try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { persistente = !!p; estadoGuardado(); }); }catch(e){} }
+pedirPersistencia(); addEventListener('pointerdown', function una(){ removeEventListener('pointerdown', una); pedirPersistencia(); }, {once:true});
+function estadoGuardado(){
+  const el = $('svEst'); if (!el) return;
+  const hora = ultimoRespaldo ? new Date(ultimoRespaldo).toLocaleTimeString('es', {hour:'2-digit', minute:'2-digit'}) : '';
+  el.textContent = (persistente ? 'protegido' : 'activa') + (hora ? ' · ' + hora : '');
+}
+// Código de guardado para cambiar de móvil o recuperar el progreso
+function crearCodigo(){ const d = instantanea(), j = JSON.stringify({v:1, d}); return 'AAL1-' + btoa(unescape(encodeURIComponent(JSON.stringify({j, h:hashTxt(j)})))); }
+function leerCodigo(txt){
+  try{
+    const t = (txt || '').trim().replace(/\s+/g, ''); if (!t.startsWith('AAL1-')) return null;
+    const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(5))))); if (!o || hashTxt(o.j) !== o.h) return null;
+    const p = JSON.parse(o.j); if (!p.d || !p.d['autopista.pro']) return null;
+    const pro = JSON.parse(p.d['autopista.pro']); if (!pro || pro.v !== 1 || typeof pro.xp !== 'number') return null;
+    return p.d;
+  }catch(e){ return null; }
+}
+function iniciarGuardado(){
+  const $x = (i) => document.getElementById(i); if (!$x('svExp')) return;
+  estadoGuardado();
+  $x('svExp').onclick = async () => {
+    const c = crearCodigo(); $x('svTxt').value = c; $x('svTxt').hidden = false; $x('svOk').hidden = true;
+    try{ await navigator.clipboard.writeText(c); $x('svMsg').textContent = '✔ Código copiado. Guárdalo en tus notas o envíatelo.'; }
+    catch(e){ $x('svTxt').focus(); $x('svTxt').select(); $x('svMsg').textContent = 'Copia el código de la caja de texto y guárdalo.'; }
+  };
+  $x('svImp').onclick = () => { $x('svTxt').value = ''; $x('svTxt').hidden = false; $x('svOk').hidden = false; $x('svOk').textContent = 'RESTAURAR'; $x('svOk').dataset.ok = ''; $x('svMsg').textContent = 'Pega tu código y pulsa RESTAURAR.'; };
+  $x('svOk').onclick = () => {
+    const d = leerCodigo($x('svTxt').value);
+    if (!d){ $x('svMsg').textContent = '✖ Código no válido o dañado.'; return; }
+    if ($x('svOk').dataset.ok !== '1'){ $x('svOk').dataset.ok = '1'; $x('svOk').textContent = 'CONFIRMAR (reemplaza tu progreso actual)'; $x('svMsg').textContent = 'Se sustituirá el progreso de este móvil.'; return; }
+    restaurarInstantanea(d); try{ sessionStorage.setItem('autopista.rec', '1'); }catch(e){} location.reload();
+  };
+}
+iniciarGuardado();
 
 /* ---------- Taller: rendimiento, aspecto, neones, faros, presets ---------- */
 const PIEZAS = [
