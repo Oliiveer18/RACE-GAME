@@ -273,6 +273,7 @@ body.enmenu #mon{visibility:hidden}
     <label>🏍️ Volumen del motor <b id="ajMotorT">100%</b></label><input id="ajMotor" type="range" min="0" max="100" value="100">
     <label>💥 Volumen de efectos <b id="ajFxT">100%</b></label><input id="ajFx" type="range" min="0" max="100" value="100">
     <label>🕹️ Sensibilidad del volante táctil <b id="ajSensT">100%</b></label><input id="ajSens" type="range" min="60" max="160" value="100">
+    <label>🖥️ Calidad gráfica <b id="ajCalT">Auto</b></label><div class="chips" id="ajCal"><button data-c="0" class="tog">Auto</button><button data-c="1" class="tog">Alta</button><button data-c="2" class="tog">Media</button><button data-c="3" class="tog">Baja</button></div>
     <div class="fila2"><span>📳 Vibración</span><button id="ajVib" class="tog on">ACTIVADA</button></div>
     <button id="ajCerrar" class="sec">LISTO</button>
   </div>
@@ -290,7 +291,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v14</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v15</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -344,7 +345,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v14 · 11/12 20:15</div>
+<div id="version">v15 · 11/12 20:19</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -448,6 +449,8 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
 body.enmenu #fxRayas,body.enmenu #fxVineta,body.enmenu #fxFlare{display:none}
 </style>
 <style>#fxExp{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}body.enmenu #fxExp{display:none}</style>
+<style>#ajustes .chips{gap:8px;margin-top:6px}#ajustes .chips .tog{flex:1;text-align:center;padding:9px 6px}</style>
+<style>#ajustes #ajCerrar{padding:12px 44px;border-radius:14px;background:linear-gradient(180deg,#ffd75a,#ffb21a);color:#241406;font:800 18px var(--fuente);letter-spacing:2px;box-shadow:inset 0 1px 0 #fff9,0 4px 14px #0007}</style>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -2353,6 +2356,11 @@ function vistaTaller(){
 }
 
 /* ----- Ajustes (volumen, vibración, sensibilidad) ----- */
+const CAL_NOMBRE = ['Auto', 'Alta', 'Media', 'Baja'];
+function aplicarCalidad(){
+  const techo = [Math.min(devicePixelRatio, 1.5), Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.25), 1][AJ.cal | 0];
+  calidad = techo; renderer.setPixelRatio(calidad); ajustar();
+}
 function iniciarAjustes(){
   const guardar = () => { try{ localStorage.setItem('autopista.ajustes', JSON.stringify(AJ)); }catch(e){} };
   const lig = (id, clave, esc) => {
@@ -2364,6 +2372,9 @@ function iniciarAjustes(){
   lig('ajVol', 'vol'); lig('ajMotor', 'motor'); lig('ajFx', 'fx'); lig('ajSens', 'sens');
   const vib = $('ajVib'), pv = () => { vib.classList.toggle('on', !!AJ.vib); vib.textContent = AJ.vib ? 'ACTIVADA' : 'DESACTIVADA'; };
   pv(); vib.addEventListener('click', () => { AJ.vib = AJ.vib ? 0 : 1; pv(); guardar(); if (AJ.vib) vibrar(.6, .6, 120); });
+  const pc = () => { document.querySelectorAll('#ajCal button').forEach(b => b.classList.toggle('on', +b.dataset.c === (AJ.cal | 0))); $('ajCalT').textContent = CAL_NOMBRE[AJ.cal | 0]; };
+  pc(); document.querySelectorAll('#ajCal button').forEach(b => b.addEventListener('click', () => { AJ.cal = +b.dataset.c; guardar(); pc(); aplicarCalidad(); }));
+  if (AJ.cal){ calidad = Math.min(devicePixelRatio, [1.5, 2, 1.25, 1][AJ.cal]); renderer.setPixelRatio(calidad); }
   $('bAjustes').addEventListener('click', () => { activarSonido(); $('ajustes').hidden = false; });
   $('ajCerrar').addEventListener('click', () => { $('ajustes').hidden = true; });
 }
@@ -2728,7 +2739,7 @@ function camaraTaller(dt, esMoto){
   cam.pausa = Math.max(0, cam.pausa - dt); cam.hold = Math.max(0, cam.hold - dt);
   if (!cam.pausa) cam.thA += dt*.32;
   cam.w = suave(cam.w, cam.hold > 0 && cam.foco ? 1 : 0, cam.hold > 0 ? 3.2 : 1.8, dt);
-  const thO = cam.thA + giroTaller, RO = (esMoto ? 5.4 : 8.2)*k*cam.zoom, hO = (esMoto ? 1.5 : 1.9) + Math.sin(cam.thA*.7)*.25 + cam.alt;
+  const thO = cam.thA + giroTaller, RO = (esMoto ? 4.3 : 8.2)*k*cam.zoom, hO = (esMoto ? 1.5 : 1.9) + Math.sin(cam.thA*.7)*.25 + cam.alt;
   let x = Math.sin(thO)*RO, y = hO, z = Math.cos(thO)*RO, tx = 0, ty = esMoto ? .95 : .8, tz = 0;
   if (cam.w > .001 && cam.foco){
     const f = cam.foco, th = f.th + giroTaller, R = f.R*k*cam.zoom, w = cam.w;
@@ -2946,7 +2957,7 @@ function mezclarZonas(d, dt){
   if (ex){ if (glare > osc){ ex.style.background = 'radial-gradient(ellipse at 50% 45%,#fffbe8 0%,#ffe9b8 45%,#ffd58a 100%)'; ex.style.opacity = glare.toFixed(3); } else { ex.style.background = '#000'; ex.style.opacity = osc.toFixed(3); } }
 }
 
-const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1};
+const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1, cal:0};
 try{ Object.assign(AJ, JSON.parse(localStorage.getItem('autopista.ajustes') || '{}')); }catch(e){}
 /* ---------- Sonido del motor (se activa al tocar o pulsar una tecla) ---------- */
 let audio = null, silencio = false;
@@ -3437,7 +3448,7 @@ renderer.setAnimationLoop(ahora => {
   if (E.jugando && bruto < .25){
     cuadros++; reloj += bruto;
     if (reloj > 3){
-      if (cuadros/reloj < 45 && calidad > 1){ calidad = Math.max(1, calidad - .25); renderer.setPixelRatio(calidad); ajustar(); }
+      if (cuadros/reloj < 45 && calidad > 1 && !AJ.cal){ calidad = Math.max(1, calidad - .25); renderer.setPixelRatio(calidad); ajustar(); }
       cuadros = 0; reloj = 0;
     }
   }
