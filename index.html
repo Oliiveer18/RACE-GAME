@@ -291,7 +291,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v16</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v17</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -345,7 +345,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v16 · 11/12 20:26</div>
+<div id="version">v17 · 11/12 20:33</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -895,7 +895,21 @@ for (const x of [-.17,.17]){
 }
 pieza(caja(.2,.05,.46), M.negro, 0,.72,-.8, .12);
 pieza(caja(.72,.045,.06), M.metal, 0,1.02,-.48);
-pieza(new THREE.CylinderGeometry(.065,.085,.48,8), M.metal, .2,.46,.64, Math.PI/2 - .12);   // escape
+let escMoto = null;
+function aplicarEscapeMoto(es, tam = 1){
+  if (escMoto) inclina.remove(escMoto);
+  escMoto = new THREE.Group(); inclina.add(escMoto);
+  const mat = (c, m = .85, r = .3) => new THREE.MeshStandardMaterial({color:c, metalness:m, roughness:r});
+  const cr = M.metal, neg = mat(0x0a0a0c, .3, .6), tit = mat(0xc9a24a, .9, .25), azul = mat(0x4a63d8, .8, .3), t = tam;
+  const tubo = (r1, r2, len, m, x, y, z, rx, padre = escMoto) => pieza(new THREE.CylinderGeometry(r1*t, r2*t, len, 10), m, x, y, z, rx, padre);
+  if (es === 'cor'){ tubo(.075, .075, .3, cr, .2, .44, .72, Math.PI/2 - .08); tubo(.055, .055, .02, neg, .2, .44, .875, Math.PI/2 - .08); }
+  else if (es === 'alto'){ tubo(.06, .07, .62, cr, .22, .78, .6, Math.PI/2 - .95); tubo(.05, .05, .02, neg, .22, 1.04, .46, Math.PI/2 - .95); }
+  else if (es === 'dob') for (const s of [-1, 1]){ tubo(.05, .06, .46, cr, s*.2, .46, .66, Math.PI/2 - .1); tubo(.04, .04, .02, neg, s*.2, .44, .89, Math.PI/2 - .1); }
+  else if (es === 'tit'){ tubo(.07, .08, .52, tit, .2, .46, .66, Math.PI/2 - .12); tubo(.075, .075, .08, azul, .2, .45, .93, Math.PI/2 - .12); tubo(.05, .05, .02, neg, .2, .45, .975, Math.PI/2 - .12); }
+  else if (es === 'mega'){ tubo(.06, .13, .56, mat(0x8f9399, .95, .2), .2, .48, .68, Math.PI/2 - .1); tubo(.1, .1, .02, neg, .2, .47, .965, Math.PI/2 - .1); }
+  else tubo(.065, .085, .48, cr, .2, .46, .64, Math.PI/2 - .12);   // de serie
+}
+aplicarEscapeMoto('', 1);
 
 // Piloto articulado: se pone de pie sobre las estriberas en el caballito
 const piloto = new THREE.Group(); inclina.add(piloto);
@@ -1034,14 +1048,28 @@ function estiloExtra(J, tipo, col, w, l, z, p){
 }
 
 const DET = {
-  sedan:    {yb:.92, z0:-.95, z1:1.55, yl:.8,  ca:.84},
-  hatch:    {yb:.9,  z0:-.75, z1:1.85, yl:.8,  ca:.84},
-  muscle:   {yb:.94, z0:-.5,  z1:1.7,  yl:.82, ca:.84, capo:true, esc:2},
-  suv:      {yb:1.1, z0:-1.0, z1:2.3,  yl:.96, ca:1.0},
-  deportivo:{yb:.84, z0:-.6,  z1:1.5,  yl:.72, ca:.76, esc:2, dif:true, barra:true},
-  super:    {yb:.78, z0:-.4,  z1:1.6,  yl:.66, ca:.7,  esc:4, dif:true, barra:true, tomas:true},
+  sedan:    {yb:.92, z0:-.95, z1:1.55, yl:.8,  ca:.84, tam:.8},
+  hatch:    {yb:.9,  z0:-.75, z1:1.85, yl:.8,  ca:.84, tam:.82},
+  muscle:   {yb:.94, z0:-.5,  z1:1.7,  yl:.82, ca:.84, capo:true, esc:2, tam:1.2},
+  suv:      {yb:1.1, z0:-1.0, z1:2.3,  yl:.96, ca:1.0, tam:.85},
+  deportivo:{yb:.84, z0:-.6,  z1:1.5,  yl:.72, ca:.76, esc:2, dif:true, barra:true, tam:1.0},
+  super:    {yb:.78, z0:-.4,  z1:1.6,  yl:.66, ca:.7,  esc:4, dif:true, barra:true, tomas:true, tam:1.1},
 };
 const CROMO = '#b4b9c2', NEGRO = '#08080a';
+// Escapes del taller: el tamaño de serie depende del modelo (tam) y las variantes se desbloquean por nivel
+const _escG = {};
+const escG = (r1, r2, len) => _escG[r1 + '_' + r2 + '_' + len] || (_escG[r1 + '_' + r2 + '_' + len] = new THREE.CylinderGeometry(r1, r2, len, 14).rotateX(Math.PI/2));
+function escapesCoche(es, tam, xs, z, p){
+  const Y = .32, r = .052*tam, IN = '#050506';
+  const tip = (x, rr, col, len, y = Y) => p.push([escG(rr, rr*.92, len), col, x, y, z + .06], [escG(rr*.78, rr*.78, len + .01), IN, x, y, z + .066]);
+  if (es === 'dep') for (const x of xs) tip(x, r*1.3, CROMO, .17);
+  else if (es === 'doble') for (const x of xs) for (const d of [-1, 1]) tip(x + d*r*1.25, r*.9, CROMO, .16);
+  else if (es === 'cuad') for (const x of xs) p.push([caja(r*3.4, r*2.2, .17), CROMO, x, Y, z + .06], [caja(r*2.8, r*1.6, .18), IN, x, Y, z + .066]);
+  else if (es === 'gran') for (const x of xs) tip(x, r*1.9, CROMO, .21, Y + .02);
+  else if (es === 'tit') for (const x of xs){ tip(x, r*1.45, '#c9a24a', .19); p.push([escG(r*1.5, r*1.5, .05), '#4a63d8', x, Y, z + .13]); }
+  else if (es === 'cent'){ tip(0, r*2.1, '#8f9399', .23, Y + .04); p.push([escG(r*2.2, r*2.2, .04), '#d8741f', 0, Y + .04, z + .17]); }
+  else for (const x of xs) tip(x, r, CROMO, .16);
+}
 // Detalles de carrocería de los coches del taller: faros con marco y luz diurna, parrilla, retrovisores, manillas, escapes, difusor...
 function detalleJug(tipo, col, w, l, z, p, n, J){
   const D = DET[tipo]; if (!D) return;
@@ -1073,7 +1101,7 @@ function detalleJug(tipo, col, w, l, z, p, n, J){
   else n.push([caja(.16,.035,.03), ROJO, 0, D.yl + .06, z + .035]);
   if (D.dif) p.push([caja(w*1.3,.09,.24), NEGRO, 0, .33, z - .08]);
   const ne = D.esc || 1, xs = ne === 1 ? [w*.5] : ne === 2 ? [-w*.36, w*.36] : [-w*.42, -w*.24, w*.24, w*.42];
-  for (const x of (ne === 1 ? [-w*.5] : xs)) p.push([escapeGeo, CROMO, x, .32, z + .06], [escapeIn, '#050506', x, .32, z + .065]);
+  escapesCoche(J.es || '', D.tam || 1, ne === 1 ? [-w*.5] : xs, z, p);
   // Placa de lunas oscuras entre puertas y techo: embellecedor del techo
   if (T) p.push([caja(w*1.5,.012,.012), NEGRO, 0, T.t[0] + .005, T.t[1] + .02]);
 }
@@ -2100,7 +2128,13 @@ const piezasDe = (id) => { const p = PRO.poseidos[id] || [0,0,0,0,0,0,0,0]; whil
 function aplicarStats(){
   const id = PRO.actual, c = GARAJE.find(x => x.id === id) || GARAJE[1];
   const s = statsDe(c.id);
+  E.potEsc = potEscape(c.id);
   E.stats = s; E.hit = (c.tipo === 'moto' ? .34 : .62) + s.hit; E.escudos = s.escudos;
+}
+// Potencia del escape 0..1: crece con el vehículo (aceleración base) y con el nivel de la mejora de Motor
+function potEscape(id){
+  const c = GARAJE.find(x => x.id === id) || GARAJE[1], st = piezasDe(id)[0] || 0;
+  return clamp((c.base.acel - 24)/18*.65 + st/5*.35, .04, 1);
 }
 const costePieza = (pz, nv) => Math.round(pz.base*Math.pow(1.7, nv));
 
@@ -2415,9 +2449,11 @@ const OP_DISENO = [['disco','Disco',1],['radios','Radios',3],['turbina','Turbina
 const OP_ALERON = [['','Sin alerón',1],['bajo','Bajo',5],['gt','GT',10]];
 const OP_KIT = [[0,'Original',1],[1,'Sport',8],[2,'Extremo',16]];
 const OP_LLAMAS = [['','Sin llamas',1],['#ff8a1a','Naranja',9],['#4ab8ff','Azul',13],['#c06bff','Morada',17]];
+const OP_ESCAPE = [['','De serie',1],['dep','Deportivo',4],['doble','Doble salida',8],['cuad','Cuadrado',12],['gran','Gran calibre',16],['tit','Titanio quemado',20],['cent','Central competición',24]];
+const OP_ESCAPE_M = [['','De serie',1],['cor','Corto',4],['alto','Alto lateral',9],['dob','Doble',14],['tit','Titanio',19],['mega','Megáfono',24]];
 const OP_MODO = [['fijo','Fijo',1],['pulso','Pulso',4],['arco','Arcoíris',10]];
 const OP_ALTURA = [[-1,'Baja',6],[0,'Normal',1],[1,'Elevada',1]];
-const ESTILO_BASE = {pintura:'', acabado:'brillo', vi:'', vc:'#ffffff', ll:'', di:'disco', ti:'normal', al:'', kt:0, ne:'', mo:'fijo', fa:'', fl:'', h:0};
+const ESTILO_BASE = {pintura:'', acabado:'brillo', vi:'', vc:'#ffffff', ll:'', di:'disco', ti:'normal', al:'', kt:0, ne:'', mo:'fijo', fa:'', fl:'', es:'', h:0};
 function est(id){
   let e = PRO.estilo[id];
   if (!e) e = PRO.estilo[id] = Object.assign({}, ESTILO_BASE, {pintura:PRO.pintura[id] || '', ll:PRO.llanta[id] || '', ne:PRO.neon[id] || ''});
@@ -2512,7 +2548,7 @@ function montarJugador(cfg){
     return g;
   }
   const ll = cfg.ll || (cfg.di && cfg.di !== 'disco' ? '#cfd2d6' : '');
-  const extra = 'jug' + JSON.stringify({ll, di:cfg.di || 'disco', ti:cfg.ti || 'normal', vi:cfg.vi || '', vc:cfg.vc || '#ffffff', al:cfg.al || '', kt:cfg.kt || 0, fa:cfg.fa || '', h:cfg.h || 0});
+  const extra = 'jug' + JSON.stringify({ll, di:cfg.di || 'disco', ti:cfg.ti || 'normal', vi:cfg.vi || '', vc:cfg.vc || '#ffffff', al:cfg.al || '', kt:cfg.kt || 0, fa:cfg.fa || '', es:cfg.es || '', h:cfg.h || 0});
   const claves = Object.keys(formas).filter(k => k.includes('jug{'));
   if (claves.length > 14) claves.forEach(k => delete formas[k]);
   g.add(montarVehiculo(cfg.tipo, cfg.pintura, extra, matS));
@@ -2532,6 +2568,7 @@ function reconstruirExterior(){
 function aplicarMoto(id){
   const mo = GARAJE.find(x => x.id === id) || GARAJE[0], e = est(mo.id), pr = PROP_MOTO[e.acabado] || PROP_MOTO.brillo;
   M.rojo.color.set(pinturaDe(mo.id)); M.rojo.roughness = pr[0]; M.rojo.metalness = pr[1];
+  aplicarEscapeMoto(e.es, {moto:.85, naked:.95, sport:1.08, superbike:1.2}[mo.id] || 1);
   if (neonMoto){ moto.remove(neonMoto); neonMoto = null; }
   if (e.ne){ neonMoto = crearNeon(.5, 2.1, e.ne, e.mo); moto.add(neonMoto); }
 }
@@ -2580,6 +2617,7 @@ function htmlAspecto(){
       + '<h4>Llantas</h4>' + chips(OP_DISENO, 'di', e.di) + sw(LLANTA_OPC, 'll', e.ll)
       + '<h4>Alerón</h4>' + chips(OP_ALERON, 'al', e.al) + '<h4>Kit de carrocería</h4>' + chips(OP_KIT, 'kt', e.kt);
   }
+  h += '<h4>Escape</h4>' + chips(esM ? OP_ESCAPE_M : OP_ESCAPE, 'es', e.es) + '<p class="sub">Potencia del escape: <b>' + Math.round(potEscape(id)*100) + ' %</b> · crece con el vehículo y la mejora de Motor; define el tamaño de las llamas y los petardeos</p>';
   h += '<h4>Escape con llamas</h4>' + chips(OP_LLAMAS, 'fl', e.fl);
   if (!esM) h += '<h4>Matrícula</h4><input id="inPlaca" maxlength="8" value="' + PRO.placa + '" autocomplete="off">';
   return h;
@@ -2597,7 +2635,7 @@ function accionTaller(act, t){
     const k = t.dataset.k, e = est(id); let v = t.dataset.v;
     if (k === 'kt' || k === 'h') v = +v;
     const lista = {pintura:PINTURA_OPC, ll:LLANTA_OPC, ne:NEON_OPC, fa:FAROS_OPC, vc:[['#ffffff',1],['#101010',1],['#ff2a2a',1],['#ffd24a',2],['#00e5ff',4],['#ff2bd6',6]],
-      acabado:OP_ACAB, vi:OP_VIN, ti:OP_TINTE, di:OP_DISENO, al:OP_ALERON, kt:OP_KIT, fl:OP_LLAMAS, mo:OP_MODO, h:OP_ALTURA}[k];
+      acabado:OP_ACAB, vi:OP_VIN, ti:OP_TINTE, di:OP_DISENO, al:OP_ALERON, kt:OP_KIT, fl:OP_LLAMAS, es:(E.vehiculo === 'moto' ? OP_ESCAPE_M : OP_ESCAPE), mo:OP_MODO, h:OP_ALTURA}[k];
     const op = lista && lista.find(o => String(o[0]) === String(v));
     const nv = op ? (op.length === 2 ? op[1] : op[2]) : 99;
     if (!op || nivelPro() < nv) return avisarGaraje('Se desbloquea en el nivel ' + nv), true;
@@ -2734,7 +2772,7 @@ function salaFrame(dt, enT){
 
 /* Cámara de cine: órbita automática, planos que se acercan a la pieza que tocas, zoom con dos dedos y altura arrastrando */
 const cam = {thA:.6, w:0, hold:0, foco:null, zoom:1, alt:0, pausa:0, th:0, R:9, h:2, tx:0, ty:.6, tz:0};
-const MAPA_FOCO = {ll:'rueda', di:'rueda', h:'lado', al:'atras', kt:'frente', vi:'lado', vc:'lado', ti:'tres', pintura:'tres', acabado:'tres', ne:'bajo', mo:'bajo', fa:'frente', fl:'atras'};
+const MAPA_FOCO = {ll:'rueda', di:'rueda', h:'lado', al:'atras', kt:'frente', vi:'lado', vc:'lado', ti:'tres', pintura:'tres', acabado:'tres', ne:'bajo', mo:'bajo', fa:'frente', fl:'atras', es:'atras'};
 function focoSala(k){
   const tipo = MAPA_FOCO[k]; if (!tipo) return;
   const moto_ = E.vehiculo === 'moto', L = moto_ ? 2.1 : ((TIPOS[idActivo()] || {}).l || 4.4);
@@ -2880,10 +2918,11 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   if (turbo && FX.llamaT <= 0){
     FX.llamaT = .02;
     const xs = esMoto ? [0] : [-.32, .32];
+    const kP = .3 + (E.potEsc == null ? .5 : E.potEsc)*.9;   // llama más corta y pequeña en vehículos poco potentes
     for (const dx of xs){
       const px = E.x + dx*(esMoto ? 0 : 1), pz = esMoto ? 1.1 : 2.3;
-      emitir(px, esMoto ? .42 : .38, pz, '#4aa8ff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, 7 + Math.random()*5, .5 + Math.random()*.3, .22 + Math.random()*.12);
-      emitir(px, esMoto ? .42 : .38, pz - .05, '#ffd06a', (Math.random() - .5)*.3, (Math.random() - .5)*.2, 5 + Math.random()*4, .3, .14);
+      emitir(px, esMoto ? .42 : .38, pz, '#4aa8ff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (7 + Math.random()*5)*kP, (.5 + Math.random()*.3)*kP, (.22 + Math.random()*.12)*(.55 + .45*kP));
+      emitir(px, esMoto ? .42 : .38, pz - .05, '#ffd06a', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (5 + Math.random()*4)*kP, .3*kP, .14*(.55 + .45*kP));
     }
   }
   // 5. Reflejo del sol en el objetivo: solo cuando está delante, la zona lo tiene y la visión no está tapada por la cabina de la moto
@@ -3112,7 +3151,8 @@ function motor(gas){
   M.q1.frequency.setTargetAtTime(1000 + kmh*3.4, t, .08); M.q2.frequency.setTargetAtTime(1300 + kmh*4.2, t, .08);
   // petardeos al soltar el acelerador en marcha alta
   MOT.popT -= dt;
-  if (activo && gas < .1 && !turbo && kmh > 70 && g > 2 && MOT.popT <= 0 && Math.random() < dt*3.5){ MOT.popT = .12; ruido(.07, 2600, 500, car ? .06 : .045); }
+  const pot = E.potEsc == null ? .5 : E.potEsc;   // vehículos poco potentes casi no petardean
+  if (activo && pot > .2 && gas < .1 && !turbo && kmh > 70 && g > 2 && MOT.popT <= 0 && Math.random() < dt*(1 + pot*5)){ MOT.popT = .12; E.popFlama = true; ruido(.07, 2600, 500, (car ? .06 : .045)*(.5 + pot)); }
   // viento (se mantiene)
   if (audio.vg){
     audio.vg.gain.setTargetAtTime(silencio || !E.jugando ? 0 : (car ? .6 : .25)*Math.min(1, E.v/70)*.12*AJ.vol*AJ.motor, t, .1);
@@ -3449,7 +3489,7 @@ function dibujar(dt, s, real){
     const sac = E.golpe*.035, cb = E.fin && E.volcado ? 0 : E.cab, vib = E.jugando ? Math.sin(E.t*47)*.0022*clamp(E.v/45, 0, 1.4) : 0;
     const ojoY = 1.38 + Math.sin(cb)*.95 + vib - (E.fin ? qCaida*.9 : 0), ojoZ = .1 + (1 - Math.cos(cb))*.5 - (E.fin ? qCaida*.2 : 0);
     camera.position.set(camX - E.lean*.05 + (Math.random()-.5)*sac, ojoY + (Math.random()-.5)*sac, ojoZ);
-    camera.lookAt(camX + uCurva.value*400, -3.6 + clamp(E.acelS || 0, -45, 30)*.05 + Math.tan(Math.min(cb, 1.2))*38 - (E.fin ? qCaida*.6 : 0), -40);
+    camera.lookAt(camX + uCurva.value*400, -3.6 + clamp(E.acelS || 0, -45, 30)*.05 + Math.tan(Math.min(cb, 1.2))*38*lerp(1, .06, clamp(cb/.5, 0, 1)) - (E.fin ? qCaida*.6 : 0), -40);   // en caballito la cámara compensa y se sigue viendo la carretera
     camera.rotateZ(-E.lean*lerp(.2, .38, s.f)*.5 - (E.fin ? E.ladoCaida*qCaida*.7 : 0));
     camera.fov = suave(camera.fov, (vertical ? 80 : 78) + s.f*10 + (E.fovT||0)*7, 2, dt);
     animarMoto(dt, E.v*3.6, vertical);
@@ -3546,7 +3586,8 @@ function dibujar(dt, s, real){
   dibujarEspejo(camX);
   animarLuces(); vistaTaller(); efectosCarrera(dt, esMoto, fpMoto, cabinaOn);
   const ee = est(idActivo());
-  if (ee.fl && E.jugando && !E.fin && (E.turboOn || ((E.gasAct || 0) < .25 && E.v > 25 && Math.random() < dt*16))) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .2, .28, 0);
+  if (ee.fl && E.jugando && !E.fin && (E.turboOn || E.popFlama)) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .12 + .14*(E.potEsc || .3), .2 + .16*(E.potEsc || .3), 0);
+  E.popFlama = false;
   renderer.render(scene, camera);
 }
 
