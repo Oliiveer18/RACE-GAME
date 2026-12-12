@@ -535,7 +535,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v67 · estabilidad</div>
+<div id="version">v68 · estabilidad</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -686,6 +686,30 @@ body.coche #tGas .cabS{display:none}
 #svExp,#svImp{flex:1;width:auto;margin:0;padding:13px 8px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff06);border:1px solid #ffffff33;color:#fff;font-size:11px;font-weight:800;letter-spacing:.16em;-webkit-text-fill-color:#fff;opacity:1}
 </style>
 
+<script>
+(() => {
+  const modo = new URLSearchParams(location.search).get('diag');
+  if (modo !== 'audio-off' && modo !== 'control') return;
+  const clave = 'autopista.pruebaEstabilidad';
+  const inicio = Date.now(), sesion = inicio.toString(36) + Math.random().toString(36).slice(2,7);
+  const anotar = (fase, datos = {}) => {
+    try {
+      let lista;
+      try{ lista = JSON.parse(localStorage.getItem(clave) || '[]'); }catch(_){ lista = []; }
+      if (!Array.isArray(lista)) lista = [];
+      let prueba = lista.find(p => p && p.id === sesion);
+      if (!prueba){ prueba = {id:sesion, modo, inicio, pasos:[]}; lista.push(prueba); }
+      prueba.pasos.push({s:+((Date.now() - inicio)/1000).toFixed(1), fase, ...datos});
+      prueba.pasos = prueba.pasos.slice(-18);
+      localStorage.setItem(clave, JSON.stringify(lista.slice(-5)));
+    }catch(_){}
+  };
+  window.__pruebaEstabilidad = {modo, anotar};
+  anotar('arranque de la página', {dpr:devicePixelRatio,w:innerWidth,h:innerHeight});
+  addEventListener('pagehide', () => anotar('la página se ocultó o se cerró'));
+  addEventListener('error', e => { if (typeof e.message === 'string') anotar('error JavaScript', {error:e.message.slice(0,100)}); });
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -697,7 +721,11 @@ const suave = (a,b,k,dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 
 /* ---------- Escena: low-poly con bruma ---------- */
 const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pruebaEstabilidad = window.__pruebaEstabilidad;
+const anotarPrueba = (fase, datos) => pruebaEstabilidad?.anotar(fase, datos);
+anotarPrueba('iniciando WebGL');
 const renderer = new THREE.WebGLRenderer({canvas:$('c'), antialias:true, powerPreference:'high-performance'});
+anotarPrueba('WebGL iniciado');
 let calidad = Math.min(devicePixelRatio, 1.5);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x9d7358, 16, 270);
@@ -3310,7 +3338,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
-const BUILD_ID = '20261212224900';
+const BUILD_ID = '20261212230230';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3968,9 +3996,15 @@ const AJ = {vol:1, motor:1, fx:1, vib:1, sens:1, cal:0, asist:1};
 try{ Object.assign(AJ, JSON.parse(localStorage.getItem('autopista.ajustes') || '{}')); }catch(e){}
 /* ---------- Sonido del motor (se activa al tocar o pulsar una tecla) ---------- */
 let audio = null, silencio = false;
+let inicioAudioAnotado = false;
 function activarSonido(){
+  if (pruebaEstabilidad?.modo === 'audio-off'){
+    if (!inicioAudioAnotado){ inicioAudioAnotado = true; anotarPrueba('audio desactivado para la prueba'); }
+    return;
+  }
   try{
     if (!audio){
+      if (!inicioAudioAnotado){ inicioAudioAnotado = true; anotarPrueba('creando AudioContext'); }
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const g = ctx.createGain(), f = ctx.createBiquadFilter();
       f.type = 'lowpass'; g.gain.value = 0; f.connect(g); g.connect(ctx.destination);
@@ -3981,6 +4015,7 @@ function activarSonido(){
       ns.buffer = nb; ns.loop = true; nf.type = 'bandpass'; nf.frequency.value = 700; nf.Q.value = .5; ng.gain.value = 0;
       ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination); ns.start();
       audio = {ctx,g,f,osc,vg:ng,vf:nf};
+      anotarPrueba('AudioContext creado', {estado:ctx.state});
     }
     audio.ctx.resume();
   }catch(e){}
@@ -4338,6 +4373,16 @@ function jugar(){
   if (E.fin){ if (E.caida > 0) return; reiniciar(); }
   E.jugando = true; E.vistaMenu = false; E.pausa = false; E.pausaAuto = false; $('menu').hidden = true;
   registrarCarga('partida');
+  if (pruebaEstabilidad){
+    anotarPrueba('JUGAR', {vehiculo:E.vehiculo, audio:!!audio});
+    if (tPruebaCarrera !== null) clearInterval(tPruebaCarrera);
+    let muestras = 0;
+    tPruebaCarrera = setInterval(() => {
+      if (!E.jugando || document.hidden){ anotarPrueba('partida pausada o terminada'); clearInterval(tPruebaCarrera); tPruebaCarrera = null; return; }
+      anotarPrueba('carrera activa', {metros:Math.round(E.dist), audio:audio?.ctx.state || 'apagado', geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, w:renderer.domElement.width, h:renderer.domElement.height});
+      if (++muestras >= 8){ clearInterval(tPruebaCarrera); tPruebaCarrera = null; }
+    }, 1700);
+  }
   $('menu').classList.remove('fin', 'pausa');
   if (E.dist < 1 && !NET.carrera){
     if (dedo.auto && !mando){
@@ -4410,6 +4455,7 @@ const cartelGraficos = $('recuperacionGrafica'), botonGraficos = $('reiniciarGra
 botonGraficos.onclick = () => location.reload();
 renderer.domElement.addEventListener('webglcontextlost', e => {
   e.preventDefault();
+  anotarPrueba('se perdió el contexto WebGL');
   graficosInterrumpidos = true;
   soltarTactil(); for (const k in teclas) teclas[k] = false;
   cartelGraficos.querySelector('h2').textContent = 'Reconectando los gráficos…';
@@ -4428,6 +4474,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
     if (E.jugando && !NET.carrera) E.inv = Math.max(E.inv || 0, 3);
     clearTimeout(tGraficos); graficosInterrumpidos = false; cartelGraficos.hidden = true;
     dgLog('WEBGL: imagen recuperada sin recargar');
+    anotarPrueba('contexto WebGL restaurado');
   }catch(e){
     clearTimeout(tGraficos); errorRecuperacionGrafica(e);
   }
@@ -4439,7 +4486,7 @@ function errorRecuperacionGrafica(e){
   dgLog('WEBGL: recuperación fallida · ' + (e?.message || e));
 }
 
-let registrarCarga = () => {};
+let registrarCarga = () => {}, tPruebaCarrera = null;
 /* Detector de reinicios inesperados: si el iPhone mata la pestaña (falta de memoria) no queda ningún error; esto lo deja anotado */
 {
   const K = 'autopista.vivo';
@@ -4916,6 +4963,7 @@ renderer.setAnimationLoop(ahora => {
   dibujar(dt, s, real);
   motor(EXH.on ? EXH.gas : s.gas);
 });
+anotarPrueba('menú preparado', {version:BUILD_ID});
 window.__entornosGPU = () => ENVZ.map(t => t ? [t.width,t.height] : null);
 window.__juego = E; window.__coches = coches; window.__r = renderer; window.__scene = scene;
 

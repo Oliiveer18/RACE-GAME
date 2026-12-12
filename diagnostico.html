@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico de RACE-GAME</title>
+<style>body{font:1rem/1.5 system-ui,sans-serif;background:#18131b;color:#fff4ea;margin:0 auto;padding:1.4rem;max-width:37rem}a,button{display:inline-block;padding:.65rem .85rem;margin:.25rem .25rem .25rem 0;border-radius:.5rem;border:1px solid #ffc96a;background:#342635;color:#fff4ea;font:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#261e2b;padding:1rem;border-radius:.5rem}</style></head>
+<body><main>
+<h1>Diagnóstico de RACE-GAME</h1>
+<p>La prueba sin sonido mantiene los gráficos originales. No modifica los ajustes ni borra el progreso.</p>
+<a href="./?v=20261212230230&amp;diag=audio-off">Probar sin sonido</a>
+<a href="./?v=20261212230230&amp;diag=control">Probar con sonido</a>
+<p>Si Safari se cierra, vuelve aquí desde el mismo navegador para recuperar los últimos pasos. No se envían automáticamente.</p>
+<button type="button" id="copiar">Copiar informe</button><span id="estado" role="status"></span>
+<pre id="informe">Cargando registro…</pre>
+</main>
+<script>
+(() => {
+  const el=document.getElementById('informe'), boton=document.getElementById('copiar'), estado=document.getElementById('estado');
+  let lista=[];
+  try{lista=JSON.parse(localStorage.getItem('autopista.pruebaEstabilidad') || '[]');}catch(_){}
+  if (!Array.isArray(lista)) lista=[];
+  const campos=['version','dpr','w','h','vehiculo','audio','estado','metros','geo','tex','error'];
+  el.textContent=lista.slice(-5).reverse().filter(p=>Array.isArray(p?.pasos)).map(p=>
+    new Date(p.inicio).toLocaleTimeString() + ' · ' + (p.modo==='audio-off'?'sin sonido':'con sonido') + '\n' +
+    p.pasos.slice(-18).map(x=>'+' + x.s + ' s · ' + x.fase + campos.filter(k=>x[k]!==undefined).map(k=>' · ' + k + ': ' + x[k]).join('')).join('\n')
+  ).join('\n\n') || 'Todavía no hay resultados. Abre una de las pruebas desde esta página.';
+  boton.disabled=!lista.length;
+  boton.onclick=async()=>{
+    try{await navigator.clipboard.writeText(el.textContent);estado.textContent='Informe copiado.';}
+    catch(_){const sel=getSelection(),r=document.createRange();r.selectNodeContents(el);sel.removeAllRanges();sel.addRange(r);estado.textContent='Texto seleccionado. Toca Copiar.';}
+  };
+})();
+</script></body></html>
