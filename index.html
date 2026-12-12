@@ -223,6 +223,22 @@ body.enmenu #mon{visibility:hidden}
 #gPanel{position:absolute;left:0;right:0;bottom:0;height:62%;display:flex;flex-direction:column;background:rgba(16,8,5,.97);border-radius:18px 18px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);box-shadow:0 -8px 30px #000a}
 @media (orientation:landscape){#gPanel{left:auto;width:52%;height:100%;border-radius:18px 0 0 18px;padding-top:calc(env(safe-area-inset-top) + 10px)}#gVista{right:52%;bottom:0}#gTop{width:46%}}
 #bAjustes{display:block;margin:8px auto 0;padding:10px 16px;border-radius:12px;background:#140d0acc;border:2px solid #ffffff55;font-weight:800;font-size:13px}
+#ranking{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,9,14,.94);overflow:auto}
+#ranking[hidden]{display:none}
+#ranking .caja{width:min(420px,100%)}
+#ranking h2{margin-bottom:10px;text-align:center}
+#rkTabs{display:flex;gap:8px;margin-bottom:10px}
+#rkTabs button{flex:1;padding:10px;border-radius:14px;background:#2a1d15;border:2px solid #ffffff33;font-weight:900;font-size:14px}
+#rkTabs button.on{background:var(--acento);color:#241406;border-color:#fff}
+#rkEtq{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;font-weight:800;font-size:14px}
+#rkNombre{width:150px;padding:8px;border-radius:10px;border:2px solid #ffffff44;background:#1a120c;color:#fff;font-weight:900;font-size:15px;text-transform:uppercase}
+#rkLista{max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;background:#ffffff0d}
+#rkLista table{width:100%;border-collapse:collapse}
+#rkLista td{padding:9px 8px;border-bottom:1px solid #ffffff14;font-size:15px;text-align:left}
+#rkLista td:first-child{width:38px;text-align:center;font-weight:900}
+#rkLista td:last-child{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;color:#9dffa9}
+#rkLista small{display:block;font-size:11px;opacity:.65;font-weight:600}
+#rkLista tr.yo{background:#ffc83a33}
 #ajustes{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,8,5,.94);overflow:auto}
 #ajustes[hidden]{display:none}
 #ajustes .caja{width:min(420px,100%);text-align:left}
@@ -270,6 +286,17 @@ body.enmenu #mon{visibility:hidden}
 #gAviso{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(20px);opacity:0;padding:10px 16px;border-radius:20px;background:var(--acento);color:#241406;font-weight:900;font-size:14px;transition:.25s;pointer-events:none;max-width:90%;text-align:center}
 #gAviso.ver{opacity:1;transform:translateX(-50%)}
 </style>
+<div id="ranking" hidden>
+  <div class="caja">
+    <h2>🏆 RANKING 5 KM</h2>
+    <div id="rkTabs"><button data-t="moto" class="on">🏍️ MOTOS</button><button data-t="coche">🚗 COCHES</button></div>
+    <label id="rkEtq">Tu nombre <input id="rkNombre" maxlength="14" autocomplete="off" autocapitalize="characters"></label>
+    <div id="rkLista"></div>
+    <p class="nota" id="rkYo"></p>
+    <p class="nota">Cuenta tu mejor tiempo en carreras online de 5 km, por separado en moto y coche.</p>
+    <button id="rkCerrar" class="sec">CERRAR</button>
+  </div>
+</div>
 <div id="ajustes" hidden>
   <div class="caja">
     <h2>⚙️ AJUSTES</h2>
@@ -314,7 +341,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v48</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v49</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -329,6 +356,7 @@ body.enmenu #mon{visibility:hidden}
       <button id="onEmpezar" hidden>EMPEZAR CARRERA</button>
     </div>
     <p id="onEstado"></p>
+    <button id="onRanking" class="sec" hidden>🏆 RANKING GLOBAL</button>
     <button id="onSalir" class="sec">VOLVER</button>
   </div>
 </div>
@@ -368,7 +396,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v48 · 12/12 21:07</div>
+<div id="version">v49 · 12/12 21:10</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -382,6 +410,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
       <button class="vh" data-v="coche"><b>🚗 COCHE</b><small>cabina en 1ª persona</small></button>
     </div>
     <button id="jugar">JUGAR</button>
+    <button id="bRanking" class="sec" hidden>🏆 RANKING GLOBAL 5 KM</button>
     <button id="bAjustes" class="sec">⚙️ AJUSTES (VOLUMEN Y MÁS)</button>
     <button id="bGaraje" class="sec">🔧 GARAJE, MEJORAS Y MISIONES</button>
     <button id="bOnline" class="sec">👥 JUGAR ONLINE CON UN AMIGO</button>
@@ -2039,10 +2068,11 @@ function engancharConexion(c, antesDeAbrir){
       }catch(e){} }, 2500);
     }
     if (pc){
+      NET.pcRef = pc;
       pc.oniceconnectionstatechange = () => {
         NET.ice = pc.iceConnectionState; clearTimeout(NET.tIce);
-        if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') perdida('ice ' + pc.iceConnectionState);
-        else if (pc.iceConnectionState === 'disconnected') NET.tIce = setTimeout(() => { if (pc.iceConnectionState === 'disconnected') perdida('ice sin respuesta'); }, 12000);
+        if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') caida('ice ' + pc.iceConnectionState);
+        else if (pc.iceConnectionState === 'disconnected') NET.tIce = setTimeout(() => { if (pc.iceConnectionState === 'disconnected') caida('ice sin respuesta'); }, 8000);
       };
     }
     clearInterval(NET.latido); NET.latido = setInterval(() => {
@@ -2062,10 +2092,21 @@ function engancharConexion(c, antesDeAbrir){
   };
   if (c.open) abierta(); else c.on('open', abierta);
   c.on('data', recibir);
-  c.on('close', () => { if (vivo) perdida('canal cerrado'); else if (antesDeAbrir) antesDeAbrir('cerrado'); });
-  c.on('error', e => { const t = 'error ' + (e && (e.type || e.message) || e); if (vivo) perdida(t); else if (antesDeAbrir) antesDeAbrir(t); });
+  c.on('close', () => { if (vivo) caida('canal cerrado'); else if (antesDeAbrir) antesDeAbrir('cerrado'); });
+  c.on('error', e => { const t = 'error ' + (e && (e.type || e.message) || e); if (vivo) caida(t); else if (antesDeAbrir) antesDeAbrir(t); });
+}
+// Un corte breve (cambio de wifi/4G, ráfaga de pérdida) ya no te echa de la carrera: se reinicia la ruta de red y se espera hasta 18 s a que vuelvan los datos
+function caida(motivo){
+  if (!NET.conn) return;
+  try{ dgLog('red: ' + motivo + (NET.carrera ? ' (en carrera)' : '')); }catch(e){}
+  if (!NET.rol || !NET.carrera || NET.terminado) return perdida(motivo);
+  if (NET.tCaida) return;   // ya hay una espera en marcha
+  const t0 = performance.now();
+  try{ if (NET.pcRef && NET.pcRef.restartIce) NET.pcRef.restartIce(); }catch(e){}
+  NET.tCaida = setTimeout(() => { NET.tCaida = 0; if ((NET.ultimoMsg || 0) > t0 + 500){ try{ dgLog('red: recuperada'); }catch(e){} return; } perdida(motivo); }, 18000);
 }
 function perdida(motivo){
+  try{ dgLog('PÉRDIDA: ' + motivo); localStorage.setItem('autopista.ultimaCaida', motivo + ' · ' + new Date().toLocaleTimeString()); }catch(e){}
   if (!NET.conn) return;
   // Si ya habías llegado (o ya estás en los resultados) no te echamos: conservas tu resultado y tus premios
   if (NET.rol && NET.carrera && (NET.llegue || NET.terminado)){
@@ -2228,6 +2269,7 @@ function llegarMeta(){
   if (NET.llegue || NET.terminado) return;
   NET.tEspera = 0; NET.llegue = true; NET.tYo = +Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000).toFixed(3);
   enviar({k:'llego', t:NET.tYo});
+  try{ rankEnviar(NET.tYo*1000, (NET.maxV || 0)*3.6); }catch(e){}
   if (NET.tEl) return terminar(yoGano());
   E.jugando = false; fanfarria(1); vibrar(.8, .8, 250);
   avisar('🏁 ¡META!', 'esperando a tu amigo…', '#9dffa9');
@@ -2289,7 +2331,7 @@ function mostrarResumen(){
 function salirOnline(silencio){
   if (!silencio) enviar({k:'adios'});
   const c = NET.conn, p = NET.peer;
-  clearInterval(NET.latido); clearTimeout(NET.tIce); clearInterval(NET.tUnir); clearInterval(NET.tGo); NET.creando = false;
+  clearInterval(NET.latido); clearTimeout(NET.tIce); clearTimeout(NET.tCaida); NET.tCaida = 0; clearInterval(NET.tUnir); clearInterval(NET.tGo); NET.creando = false;
   try{ if (NET.mqtt) NET.mqtt.end(true); }catch(e){}
   NET.mqtt = null; NET.relayConn = null; NET.rapido = null; NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
   try{ if (c) c.close(); }catch(e){}
@@ -2343,7 +2385,7 @@ function redTick(dt){
     + (mudo > 3500 && !NET.terminado ? ' · <span style="color:#ff9d8a">⚠ sin señal</span>' : ''));
   setS('rvYo', 'left', clamp(Math.round(E.dist/NET.meta*500)/5, 0, 100) + '%'); setS('rvEl', 'left', clamp(Math.round(r.s/NET.meta*500)/5, 0, 100) + '%');
   setS('recf', 'width', clamp(Math.round(E.dist/NET.meta*500)/5, 0, 100) + '%');
-  if (mudo > 25000 && NET.carrera) perdida('sin datos 25 s');
+  if (mudo > 40000 && NET.carrera) perdida('sin datos 40 s');
 }
 
 $('bOnline').addEventListener('click', () => { activarSonido(); onPanel('inicio'); onEstado(''); });
@@ -2794,6 +2836,77 @@ function iniciarAjustes(){
 }
 setTimeout(() => { if (PRO._regalo){ const g = PRO._regalo; delete PRO._regalo; guardarPro(); try{ pintarCabecera(); avisar('🎁 +🪙' + num.format(g), 'regalo por tus partidas', '#ffe08a'); }catch(e){} } }, 1800);
 
+/* ---------- Ranking global de las carreras online de 5 km (Supabase) ----------
+   Rellena RANK.url y RANK.key con los datos del proyecto (ver ranking.sql). Mientras estén vacíos, el ranking queda oculto. */
+const RANK = {url:'', key:''};
+const RANK_ON = () => !!(RANK.url && RANK.key);
+const rankUid = (() => { let u = ''; try{ u = localStorage.getItem('autopista.uid') || ''; if (u.length < 16){ u = (crypto.randomUUID ? crypto.randomUUID() : (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2))).replace(/-/g, ''); localStorage.setItem('autopista.uid', u); } }catch(e){ u = u || 'anon' + Math.random().toString(36).slice(2, 12) + Date.now(); } return u; })();
+let rankTipo = 'moto', rankCola = [];
+const rankNombre = () => { let n = ''; try{ n = localStorage.getItem('autopista.nombre') || ''; }catch(e){} return (n || (PRO && PRO.placa !== 'AUTOPISTA' ? PRO.placa : '') || 'PILOTO').slice(0, 14); };
+const rankFecha = ms => { const m = Math.floor(ms/60000), s = (ms%60000)/1000; return m + ':' + s.toFixed(3).padStart(6, '0'); };
+const rankLimpia = s => String(s).replace(/[<>&"']/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;', "'":'&#39;'}[c]));
+async function rankLlamar(ruta, opc = {}, ms = 8000){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try{
+    const r = await fetch(RANK.url + ruta, Object.assign({signal:ac.signal, headers:{apikey:RANK.key, Authorization:'Bearer ' + RANK.key, 'Content-Type':'application/json'}}, opc));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const tx = await r.text(); return tx ? JSON.parse(tx) : null;
+  } finally { clearTimeout(t); }
+}
+// Envía tu tiempo (el servidor solo guarda tu mejor marca por tipo de vehículo y valida que sea plausible). Si falla, se reintenta más tarde.
+async function rankEnviar(ms, vmax){
+  if (!RANK_ON()) return;
+  const id = PRO.actual, c = GARAJE.find(x => x.id === id), tipo = E.vehiculo === 'moto' ? 'moto' : 'coche';
+  const dato = {p_uid:rankUid, p_tipo:tipo, p_nombre:rankNombre(), p_vehiculo:(c ? c.nombre : id).slice(0, 24), p_ms:Math.round(ms), p_vmax:Math.round(vmax || 0)};
+  rankCola.push(dato); try{ localStorage.setItem('autopista.rankCola', JSON.stringify(rankCola.slice(-5))); }catch(e){}
+  rankVaciar();
+}
+let rankVaciando = false;
+async function rankVaciar(){
+  if (rankVaciando || !RANK_ON()) return; rankVaciando = true;
+  try{ while (rankCola.length){ await rankLlamar('/rest/v1/rpc/enviar_tiempo', {method:'POST', body:JSON.stringify(rankCola[0])}); rankCola.shift(); try{ localStorage.setItem('autopista.rankCola', JSON.stringify(rankCola)); }catch(e){} } }
+  catch(e){ /* sin conexión: queda en la cola y se reintenta */ }
+  rankVaciando = false;
+}
+try{ rankCola = JSON.parse(localStorage.getItem('autopista.rankCola') || '[]') || []; }catch(e){ rankCola = []; }
+addEventListener('online', rankVaciar); setTimeout(rankVaciar, 4000);
+
+async function rankPintar(){
+  const L = $('rkLista'); if (!RANK_ON()){ L.innerHTML = '<p class="nota">El ranking global se activa muy pronto.</p>'; return; }
+  document.querySelectorAll('#rkTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === rankTipo));
+  L.innerHTML = '<p class="nota">Cargando…</p>';
+  try{
+    await rankVaciar();
+    const q = '/rest/v1/ranking?select=uid,nombre,vehiculo,tiempo_ms,vmax&tipo=eq.' + rankTipo + '&order=tiempo_ms.asc&limit=50';
+    const d = await rankLlamar(q) || [];
+    if (!d.length){ L.innerHTML = '<p class="nota">Aún no hay tiempos. ¡Corre 5 km online y sé el primero!</p>'; return; }
+    const medalla = ['🥇', '🥈', '🥉'];
+    let yo = '';
+    L.innerHTML = '<table>' + d.map((r, i) => {
+      const mio = r.uid === rankUid; if (mio) yo = '#' + (i + 1);
+      return '<tr' + (mio ? ' class="yo"' : '') + '><td>' + (medalla[i] || (i + 1)) + '</td><td><b>' + rankLimpia(r.nombre) + '</b><small>' + rankLimpia(r.vehiculo) + ' · ' + r.vmax + ' km/h</small></td><td>' + rankFecha(r.tiempo_ms) + '</td></tr>';
+    }).join('') + '</table>';
+    $('rkYo').textContent = yo ? 'Tu puesto: ' + yo : 'Aún no estás en el top 50';
+  }catch(e){ L.innerHTML = '<p class="nota">No se pudo cargar el ranking. Revisa tu conexión.</p>'; }
+}
+function rankAbrir(){
+  $('rkNombre').value = rankNombre(); $('ranking').hidden = false; $('rkYo').textContent = ''; rankPintar();
+}
+{
+  const ini = () => {
+    for (const id of ['bRanking', 'onRanking']) $(id).hidden = !RANK_ON();
+    $('bRanking').addEventListener('click', () => { try{ activarSonido(); }catch(e){} rankAbrir(); });
+    $('onRanking').addEventListener('click', rankAbrir);
+    $('rkCerrar').addEventListener('click', () => { $('ranking').hidden = true; });
+    document.querySelectorAll('#rkTabs button').forEach(b => b.addEventListener('click', () => { rankTipo = b.dataset.t; rankPintar(); }));
+    $('rkNombre').addEventListener('change', e => {
+      const n = e.target.value.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 14) || 'PILOTO'; e.target.value = n;
+      try{ localStorage.setItem('autopista.nombre', n); }catch(x){}
+    });
+  };
+  ini();
+}
+
 /* ---------- Guardado profesional: copia en IndexedDB, recuperación automática, código de guardado y almacenamiento persistente ---------- */
 const CLAVES_GUARDADO = ['autopista.pro', 'autopista.ajustes', 'autopista.record', 'autopista.caballito', 'autopista.vehiculo', 'autopista.camara', 'autopista.camara.moto', 'autopista.camara.coche', 'autopista.directo'];
 const instantanea = () => { const o = {}; for (const k of CLAVES_GUARDADO){ try{ const v = localStorage.getItem(k); if (v !== null) o[k] = v; }catch(e){} } return o; };
@@ -2864,7 +2977,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212210718';
+const BUILD_ID = '20261212211037';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
