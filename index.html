@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v28</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v29</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v28 · 12/12 00:31</div>
+<div id="version">v29 · 12/12 00:36</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2688,7 +2688,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212003130';
+const BUILD_ID = '20261212003604';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3474,7 +3474,8 @@ window.__sonido = {audio:() => audio, MOT};
 /* ---------- Controles ---------- */
 const teclas = {}, dedo = {};
 let mando = null, antesLado = 0, antes = [], mandoBloqueado = false, stickCab = false;
-let soltarTactil = () => {};   // suelta volante y botones táctiles (se define abajo)
+let nToques = 0, tToque = 0;   // dedos que la pantalla dice que hay ahora mismo
+let soltarTactil = () => {}, vigilarTactil = () => {};   // suelta volante y botones táctiles (se define abajo)
 const MAPA = {ArrowLeft:'izq',KeyA:'izq',ArrowRight:'der',KeyD:'der',ArrowUp:'gas',KeyW:'gas',ArrowDown:'freno',KeyS:'freno',Space:'turbo',ShiftLeft:'cab',ShiftRight:'cab',KeyE:'cab'};
 addEventListener('keydown', e => {
   if (MAPA[e.code]){ teclas[MAPA[e.code]] = true; e.preventDefault(); }
@@ -3523,8 +3524,11 @@ for (const b of document.querySelectorAll('#tactil button')){
     dedo.giroA = Math.sign(n)*Math.pow(m, 1.25);
     flags.zonaFreno = dy > R*.7; flags.zonaCab = dy < -R*.7 && E.vehiculo === 'moto'; sincronizar();
   };
+  let tDown = 0, tipo = '';
+  // El último dedo manda: si un "dedo arriba" se perdió, el volante no se queda muerto esperando a un dedo que ya no existe
   z.addEventListener('pointerdown', e => {
-    if (id !== null && activos.has(id)) return; e.preventDefault(); id = e.pointerId; z.setPointerCapture(id);
+    e.preventDefault(); id = e.pointerId; tDown = performance.now(); tipo = e.pointerType;
+    try{ z.setPointerCapture(id); }catch(x){}      // en iOS puede fallar si el dedo ya se levantó; antes cortaba aquí y dejaba el giro a tope
     x0 = e.clientX; y0 = e.clientY; z.classList.add('activo'); dedo.auto = true; document.body.classList.remove('conmando'); mover(x0, y0);
   });
   z.addEventListener('pointermove', e => { if (e.pointerId === id) mover(e.clientX, e.clientY); });
@@ -3539,10 +3543,22 @@ for (const b of document.querySelectorAll('#tactil button')){
     dedo.turbo = dedo.gas = false; flags.btnFreno = flags.btnCab = flags.pedalCab = false; dedo.cabF = null; sincronizar();
     document.querySelectorAll('#tactil button.on').forEach(b => b.classList.remove('on'));
   };
+  // Vigilante (cada fotograma): contrasta lo que cree el juego con lo que realmente toca la pantalla
+  let tParado = 0;
+  vigilarTactil = (dt) => {
+    const ahora = performance.now();
+    // 1) volante "agarrado" por un dedo táctil que la pantalla ya no registra
+    if (id !== null && tipo === 'touch' && nToques === 0 && ahora - tDown > 350 && ahora - tToque > 250) fin({pointerId:id});
+    // 2) giro/frenos sin dedo que los sostenga
+    if (id === null && (dedo.giroA || flags.zonaFreno || flags.zonaCab)){ dedo.giroA = 0; flags.zonaFreno = flags.zonaCab = false; sincronizar(); }
+    // 3) sin pantalla de juego activa (pausa, menú, fin) durante un rato: todo suelto, para no arrastrar nada pegado a la siguiente carrera
+    tParado = E.jugando ? 0 : tParado + dt;
+    if (tParado > .6 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab)) soltarTactil();
+  };
   addEventListener('blur', () => soltarTactil());
   addEventListener('pagehide', () => soltarTactil());
   document.addEventListener('visibilitychange', () => soltarTactil());
-  for (const ev of ['touchend','touchcancel']) addEventListener(ev, e => { if (!e.touches.length) soltarTactil(); }, true);
+  for (const ev of ['touchstart','touchmove','touchend','touchcancel']) addEventListener(ev, e => { nToques = e.touches.length; tToque = performance.now(); if (!nToques && (ev === 'touchend' || ev === 'touchcancel')) soltarTactil(); }, {capture:true, passive:true});
 }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') dedo.auto = true; }, true);
 addEventListener('contextmenu', e => e.preventDefault());
@@ -3666,6 +3682,8 @@ $('bDirecto').addEventListener('click', alternarDirecto);
 addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat) alternarDirecto(); });
 addEventListener('resize', ajustar);
 try{ modoDirecto(localStorage.getItem('autopista.directo') === '1'); }catch(e){ ajustar(); }
+// Solo para pruebas automáticas: estado interno del control táctil
+window.__tact = {get dedo(){ return dedo; }, get flags(){ return flags; }, get n(){ return nToques; }, set n(v){ nToques = v; }, set t(v){ tToque = v; }};
 
 /* ---------- Bucle ---------- */
 const CAMARAS = {moto:[{y:2.5, z:4.6, ay:1.15}, {y:3.8, z:7.5, ay:.9}, {y:1.75, z:1.5, ay:1.35}],
@@ -3952,6 +3970,7 @@ renderer.setAnimationLoop(ahora => {
     E.tLento -= real;
   }
   const pad = leerMando();
+  vigilarTactil(real);
   if (E.jugando){
     s = paso(dt, pad); moverTrafico(dt, E.jugando); moverMonedas(dt, E.jugando);
     ponerNivel();
