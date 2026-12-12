@@ -530,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v60 · 12/12 22:09</div>
+<div id="version">v61 · 12/12 22:11</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -674,8 +674,7 @@ body.coche #tGas .cabS{display:none}
 #online #onInicio #onCrear{padding:16px;border-radius:14px;font-size:14px;letter-spacing:.24em;background:linear-gradient(180deg,#ffe08a,#e8a92c)}
 #online #onInicio button#onUnir{padding:15px;border-radius:14px;font-size:13px;letter-spacing:.22em;background:#ffffff10;color:#fff;border:1px solid #ffffff33}
 #online input{font-size:30px;letter-spacing:.3em;font-weight:300;background:#00000066;border:1px solid #ffffff22}
-#ajustes .fila2{display:flex;gap:8px;margin:10px 0}
-#ajustes .fila2 button,#svExp,#svImp{flex:1;width:auto;margin:0;padding:13px 8px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff06);border:1px solid #ffffff33;color:#fff;font-size:11px;font-weight:800;letter-spacing:.16em;-webkit-text-fill-color:#fff;opacity:1}
+#svExp,#svImp{flex:1;width:auto;margin:0;padding:13px 8px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff06);border:1px solid #ffffff33;color:#fff;font-size:11px;font-weight:800;letter-spacing:.16em;-webkit-text-fill-color:#fff;opacity:1}
 </style>
 
 <script type="module">
@@ -2345,7 +2344,9 @@ function etiqueta(texto){
 function aspectoRival(){
   const r0 = NET.rival; r0.susp = null;
   const r = NET.rival, cfg = r.cfg && TIPOS[r.cfg.tipo] ? r.cfg : {tipo:'sedan', pintura:'#2f6fe0', llanta:'', neon:'', placa:'AMIGO'};
-  const viejo = r.mesh; if (viejo) scene.remove(viejo);
+  const firma = JSON.stringify(r.cfg || null); if (r.mesh && r.firma === firma) return;   // mismo vehículo: no reconstruir (cada reconstrucción gastaba memoria de vídeo)
+  r.firma = firma;
+  const viejo = r.mesh; if (viejo){ scene.remove(viejo); viejo.traverse(o => { if (o.geometry) try{ o.geometry.dispose(); }catch(e){} }); }
   const nAntes = neones.length, m = new THREE.Group(), cuerpo = montarJugador(cfg), esM = cfg.tipo === 'moto';
   for (let i = nAntes; i < neones.length; i++) neones[i].rival = r;   // el neón reactivo del rival sigue SU velocidad, freno y nitro
   // la moto levanta la rueda delantera girando sobre un pivote en la rueda trasera
@@ -3257,7 +3258,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212220916';
+const BUILD_ID = '20261212221129';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
