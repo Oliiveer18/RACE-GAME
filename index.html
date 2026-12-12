@@ -73,7 +73,7 @@ body.conmando.directo #iconos,body.conmando.directo #mando{display:none}
 </style>
 <div id="hud">
   <div id="fila1">
-    <div><div id="vel"><span id="kmh">0</span><small>km/h</small></div><div id="barra"><div id="turbo"></div></div></div>
+    <div><div id="vel"><span id="kmh">0</span><small>KM/H</small></div><div id="barra"><div id="turbo"></div></div></div>
     <div id="der"><div id="iconos"><button id="bSon" aria-label="Sonido">🔊</button><button id="bCam" aria-label="Cámara">🎥</button><button id="bPausa" aria-label="Pausa">⏸</button></div><div id="dist">0.00 km</div><div id="mando">Sin mando</div></div>
   </div>
   <div id="marcador"><div id="puntos">0</div><div id="recb"><i id="recf"></i></div><div id="rect">META 5.000</div></div>
@@ -268,6 +268,43 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
 #exFlash.f{animation:exF .35s ease-out}
 @keyframes exF{0%{opacity:.85}100%{opacity:0}}
 @media (orientation:landscape){#exMarc{bottom:calc(env(safe-area-inset-bottom) + 94px)}#exKmhB b{font-size:40px}#exCtl{justify-content:space-between}#exCtl button{max-width:260px;padding:12px 8px}}
+
+/* ---- Aspecto "estudio": cristal oscuro, filo de acento, tipografía sobria ---- */
+.exBarra.arr{height:20vh}
+#exCerrar,#exFoto{width:44px;height:44px;border-radius:14px;background:linear-gradient(180deg,#ffffff1f,#ffffff08);border:1px solid #ffffff40;box-shadow:0 6px 18px #0008,inset 0 1px 0 #ffffff30;display:grid;place-items:center;color:#fff}
+#exCerrar .ic,#exFoto .ic{width:22px;height:22px}
+#exNom b{font-size:17px;font-style:normal;font-weight:800;letter-spacing:.22em}
+#exNom small{font-size:10px;letter-spacing:.2em;opacity:.65;text-transform:uppercase;font-weight:600}
+#exAyuda{font-size:10px;letter-spacing:.22em;font-weight:700;opacity:.0}
+#exKmhB b{font-size:64px;font-weight:300;font-style:normal;letter-spacing:-.03em;line-height:1}
+#exKmhB small{font-size:11px;letter-spacing:.28em;font-weight:700;opacity:.6;margin-left:8px}
+#exRpm{height:10px;border-radius:2px;background:none;overflow:hidden;width:min(340px,78vw);-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,#0000 7px 10px);mask:repeating-linear-gradient(90deg,#000 0 7px,#0000 7px 10px);background:#ffffff1c}
+#exRpm i{border-radius:0;background:linear-gradient(90deg,#d7e8ff,#fff 55%,#ffb347);transition:none}
+#exRpm i.nitro{background:linear-gradient(90deg,#5db4ff,#cfeaff)}
+#exCtl{gap:12px;padding:0 14px}
+#exCtl button{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start;padding:15px 16px;border-radius:16px;background:linear-gradient(180deg,#ffffff18,#ffffff06);border:1px solid #ffffff3a;box-shadow:0 10px 26px #000a,inset 0 1px 0 #ffffff2e;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .08s,box-shadow .15s,background .15s}
+#exCtl button .ic{width:26px;height:26px;color:#fff;opacity:.9}
+#exCtl button b{font-size:15px;font-style:normal;font-weight:800;letter-spacing:.2em}
+#exCtl button small{font-size:9px;letter-spacing:.18em;font-weight:600;opacity:.55;margin-top:3px}
+#exCtl #exGas{border-color:#ffb34766}
+#exCtl #exGas.on{background:linear-gradient(180deg,#ffb34744,#ff6a3a22);border-color:#ffb347;box-shadow:0 0 26px #ff8a3a66,0 10px 26px #000a,inset 0 1px 0 #ffffff40;transform:scale(.98)}
+#exCtl #exNitro{background:linear-gradient(180deg,#ffffff18,#ffffff06);border-color:#5db4ff77}
+#exCtl #exNitro .ic{color:#9fd4ff}
+#exCtl #exNitro.on{background:linear-gradient(180deg,#5db4ff55,#2a78d622);border-color:#bfe4ff;box-shadow:0 0 30px #4aa8ffaa,0 10px 26px #000a,inset 0 1px 0 #ffffff50;transform:scale(.98)}
+#gExh{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:12px;background:linear-gradient(180deg,#ffffff1f,#ffffff08);border:1px solid #ffffff44;box-shadow:0 6px 18px #0008,inset 0 1px 0 #ffffff30;font-size:10px;font-weight:800;letter-spacing:.18em}
+#gAyuda{font-size:9px;letter-spacing:.16em;font-weight:700}
+#rkTabs button{border-radius:12px;font-size:12px;letter-spacing:.2em;font-weight:800}
+#ranking h2{font-size:22px;letter-spacing:.16em;font-weight:800}
+#ranking .rkSub{display:block;margin-top:6px;font-size:10px;letter-spacing:.24em;font-weight:600;opacity:.6}
+#rkEtq{font-size:10px;letter-spacing:.24em;font-weight:700;opacity:.7}
+#rkLista td:first-child{font-variant-numeric:tabular-nums}
+#rkLista .pos{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;font-size:13px;font-weight:900;background:#ffffff14;color:#fff}
+#rkLista .p1{background:linear-gradient(180deg,#ffe08a,#c99a2a);color:#241406}#rkLista .p2{background:linear-gradient(180deg,#eef1f5,#9aa3ad);color:#14181d}#rkLista .p3{background:linear-gradient(180deg,#e3a877,#a2602f);color:#1d0f05}
+#onApC button{border-radius:10px;font-size:12px;letter-spacing:.1em;font-weight:800;padding:9px 12px}
+#onAp>small:first-child,#onMarc .riv small{font-size:9px;letter-spacing:.22em;font-weight:700}
+#onMarc .riv{border:1px solid #ffffff22;background:linear-gradient(180deg,#ffffff12,#ffffff05)}
+#onMarc .riv b{font-weight:300;font-size:30px;letter-spacing:.06em}
+#onMarc .riv em{font-size:10px;letter-spacing:.18em;font-weight:700;text-transform:uppercase;opacity:.75}
 #ranking{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,9,14,.94);overflow:auto}
 #ranking[hidden]{display:none}
 #ranking .caja{width:min(420px,100%)}
@@ -334,12 +371,12 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
 </style>
 <div id="ranking" hidden>
   <div class="caja">
-    <h2>🏆 RANKING 5 KM</h2>
-    <div id="rkTabs"><button data-t="moto" class="on">🏍️ MOTOS</button><button data-t="coche">🚗 COCHES</button></div>
+    <h2>RANKING GLOBAL<small class="rkSub">CARRERAS ONLINE · 5 KM</small></h2>
+    <div id="rkTabs"><button data-t="moto" class="on">MOTOS</button><button data-t="coche">COCHES</button></div>
     <label id="rkEtq">TU NOMBRE EN EL RANKING<input id="rkNombre" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label>
     <div id="rkLista"></div>
     <p class="nota" id="rkYo"></p>
-    <p class="nota">Cuenta tu mejor tiempo en carreras online de 5 km, por separado en moto y coche.</p>
+    <p class="nota">Cuenta tu mejor tiempo en carreras online de 5 km, por separado en moto y en coche.</p>
     <button id="rkCerrar" class="sec">CERRAR</button>
   </div>
 </div>
@@ -376,25 +413,34 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
 </style>
 <div id="garaje" hidden>
   <div id="gTop"><button id="gCerrar">◀ VOLVER</button><div id="gCab">NIVEL <b id="gNivel">1</b> · 🪙 <b id="gMonedas">0</b><div id="gXp"><i id="gXpb"></i></div></div></div>
-  <div id="gVista"><button id="gExh">⛶ PANTALLA COMPLETA</button><div id="gAyuda">↔ Arrastra para girar · ✌ Pellizca para zoom · doble toque: reiniciar</div></div>
+  <div id="gVista"><button id="gExh"><svg class="ic"><use href="#i-full"/></svg><span>PANTALLA COMPLETA</span></button><div id="gAyuda">ARRASTRA PARA GIRAR · PELLIZCA PARA ACERCAR · DOBLE TOQUE PARA REINICIAR</div></div>
   <div id="gPanel">
   <div id="gTabs"><button data-t="coches"><svg viewBox="0 0 20 20"><path d="M2.5 13.5l1.4-4.6A2 2 0 0 1 5.8 7.5h8.4a2 2 0 0 1 1.9 1.4l1.4 4.6M2.5 13.5h15v3h-15z"/><circle cx="6" cy="16.5" r=".6"/><circle cx="14" cy="16.5" r=".6"/></svg><span>Garaje</span></button><button data-t="mejoras"><svg viewBox="0 0 20 20"><path d="M14.5 3a4 4 0 0 0-3.7 5.4L3 16.2 4.8 18l7.8-7.8A4 4 0 0 0 18 6.5l-2.4 2.4-2-.5-.5-2 2.4-2.4A4 4 0 0 0 14.5 3z"/></svg><span>Rendim.</span></button><button data-t="aspecto"><svg viewBox="0 0 20 20"><path d="M10 2.5c3 4 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5 5-9z"/></svg><span>Aspecto</span></button><button data-t="neones"><svg viewBox="0 0 20 20"><path d="M11 2L4 11h5l-1 7 8-10h-5z"/></svg><span>Neones</span></button><button data-t="misiones"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/><circle cx="10" cy="10" r=".8" fill="currentColor"/></svg><span>Misiones</span></button><button data-t="perfil"><svg viewBox="0 0 20 20"><path d="M4 17V9M10 17V3M16 17v-6"/></svg><span>Perfil</span></button></div>
   <div id="gCuerpo"></div>
   <div id="gAviso"></div>
   </div>
 </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20V19H4z"/><circle cx="12" cy="13.4" r="3.3"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12.5 3c.6 3.2-2.6 4.8-2.6 8 0 .9.4 1.6 1 2-.1-1.6 1-2.7 2-3.6 2.4 1.7 4.6 3.6 4.6 6.4A5.5 5.5 0 0 1 12 21.2a5.5 5.5 0 0 1-5.5-5.4c0-4 3.4-6.2 4.6-9.6.4-1.1.9-2.2 1.4-3.2z"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.8 17a8.4 8.4 0 1 1 16.4 0"/><path d="M12 16.5l4.2-5.6"/><circle cx="12" cy="16.5" r="1.1"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M7.5 4h9v5.2a4.5 4.5 0 0 1-9 0zM7.5 6H4.4v1.6A3.2 3.2 0 0 0 7.6 10.8M16.5 6h3.1v1.6a3.2 3.2 0 0 1-3.2 3.2M12 13.7v4M8.4 20h7.2"/></symbol>
+</defs></svg>
+<style>.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}</style>
 <div id="exh" hidden>
   <div id="exFlash"></div><div class="exBarra arr"></div><div class="exBarra aba"></div>
-  <div id="exTop"><button id="exCerrar" aria-label="Cerrar">✕</button><div id="exNom"></div><button id="exFoto" aria-label="Foto">📷</button></div>
-  <div id="exAyuda">↔ Arrastra para girar · ✌ Pellizca para zoom</div>
+  <div id="exTop"><button id="exCerrar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button><div id="exNom"></div><button id="exFoto" aria-label="Foto"><svg class="ic"><use href="#i-cam"/></svg></button></div>
+  <div id="exAyuda">ARRASTRA PARA GIRAR &nbsp;·&nbsp; PELLIZCA PARA ACERCAR</div>
   <div id="exMarc"><div id="exKmhB"><b id="exKmh">0</b><small>km/h</small></div><div id="exRpm"><i id="exRpmB"></i></div></div>
-  <div id="exCtl"><button id="exGas"><b>ACELERAR</b><small>mantén pulsado</small></button><button id="exNitro"><b>🔥 NITRO</b><small>mantén pulsado</small></button></div>
+  <div id="exCtl"><button id="exGas"><svg class="ic"><use href="#i-gauge"/></svg><span><b>ACELERAR</b><small>MANTENER</small></span></button><button id="exNitro"><svg class="ic"><use href="#i-flame"/></svg><span><b>NITRO</b><small>MANTENER</small></span></button></div>
 </div>
 <div id="mon">🪙 <b id="monN">0</b></div>
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v54</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v55</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -405,13 +451,13 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
       <div id="codigo">·····</div>
       <div id="onVeh"><button data-v="moto">🏍️ MOTO</button><button data-v="coche">🚗 COCHE</button></div>
       <div id="onMarc"></div>
-      <div id="onAp"><small>🎲 APUESTA (los dos tenéis que poder pagarla)</small><div id="onApC"></div><small id="onApT"></small></div>
+      <div id="onAp"><small>APUESTA · LA PAGAN Y LA COBRAN LOS DOS JUGADORES</small><div id="onApC"></div><small id="onApT"></small></div>
       <p class="nota" id="onAyuda">Dile este código a tu amigo</p>
       <div id="onRes"></div>
       <button id="onEmpezar" hidden>EMPEZAR CARRERA</button>
     </div>
     <p id="onEstado"></p>
-    <button id="onRanking" class="sec" hidden>🏆 RANKING GLOBAL</button>
+    <button id="onRanking" class="sec" hidden><svg class="ic"><use href="#i-cup"/></svg> RANKING GLOBAL</button>
     <button id="onSalir" class="sec">VOLVER</button>
   </div>
 </div>
@@ -451,7 +497,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v54 · 12/12 21:37</div>
+<div id="version">v55 · 12/12 21:40</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -465,7 +511,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
       <button class="vh" data-v="coche"><b>🚗 COCHE</b><small>cabina en 1ª persona</small></button>
     </div>
     <button id="jugar">JUGAR</button>
-    <button id="bRanking" class="sec" hidden>🏆 RANKING GLOBAL 5 KM</button>
+    <button id="bRanking" class="sec" hidden><svg class="ic"><use href="#i-cup"/></svg> RANKING GLOBAL · 5 KM</button>
     <button id="bAjustes" class="sec">⚙️ AJUSTES (VOLUMEN Y MÁS)</button>
     <button id="bGaraje" class="sec">🔧 GARAJE, MEJORAS Y MISIONES</button>
     <button id="bOnline" class="sec">👥 JUGAR ONLINE CON UN AMIGO</button>
@@ -2959,11 +3005,11 @@ async function rankPintar(){
     const q = '/rest/v1/ranking?select=uid,nombre,vehiculo,tiempo_ms,vmax&tipo=eq.' + rankTipo + '&order=tiempo_ms.asc&limit=50';
     const d = await rankLlamar(q) || [];
     if (!d.length){ L.innerHTML = '<p class="nota">Aún no hay tiempos. ¡Corre 5 km online y sé el primero!</p>'; return; }
-    const medalla = ['🥇', '🥈', '🥉'];
+    
     let yo = '';
     L.innerHTML = '<table>' + d.map((r, i) => {
       const mio = r.uid === rankUid; if (mio) yo = '#' + (i + 1);
-      return '<tr' + (mio ? ' class="yo"' : '') + '><td>' + (medalla[i] || (i + 1)) + '</td><td><b>' + rankLimpia(r.nombre) + '</b><small>' + rankLimpia(r.vehiculo) + ' · ' + r.vmax + ' km/h</small></td><td>' + rankFecha(r.tiempo_ms) + '</td></tr>';
+      return '<tr' + (mio ? ' class="yo"' : '') + '><td>' + '<span class="pos p' + (i + 1) + '">' + (i + 1) + '</span>' + '</td><td><b>' + rankLimpia(r.nombre) + '</b><small>' + rankLimpia(r.vehiculo) + ' · ' + r.vmax + ' km/h</small></td><td>' + rankFecha(r.tiempo_ms) + '</td></tr>';
     }).join('') + '</table>';
     $('rkYo').textContent = yo ? 'Tu puesto: ' + yo : 'Aún no estás en el top 50';
   }catch(e){ L.innerHTML = '<p class="nota">No se pudo cargar el ranking. Revisa tu conexión.</p>'; }
@@ -2997,17 +3043,17 @@ const nomRival = () => rankLimpia(NET.rival.nombre || 'AMIGO');
 const maxApuesta = () => APUESTAS.filter(a => a <= PRO.monedas).pop() || 0;
 function htmlMarcador(){
   const r = leerRiv(); if (!r) return '';
-  const total = r.g + r.p, lider = r.g > r.p ? '🏆 Vas ganando' : r.g < r.p ? '😤 Vas perdiendo' : '⚖️ Empatados';
+  const total = r.g + r.p, lider = r.g > r.p ? 'Vas ganando' : r.g < r.p ? 'Vas perdiendo' : 'Empatados';
   return '<div class="riv"><small>⚔️ TÚ contra ' + nomRival() + '</small><b>' + r.g + ' – ' + r.p + '</b>'
-    + '<em>' + (total ? lider + (r.r >= 2 ? ' · racha 🔥' + r.r : '') + (r.mr >= 3 ? ' · tu mejor racha ' + r.mr : '') : 'Primera carrera entre vosotros') + '</em></div>';
+    + '<em>' + (total ? lider + (r.r >= 2 ? ' · racha de ' + r.r : '') + (r.mr >= 3 ? ' · tu mejor racha ' + r.mr : '') : 'Primera carrera entre vosotros') + '</em></div>';
 }
 function pintarRivalidad(){
   const m = $('onMarc'); if (m){ const h = htmlMarcador(); if (m._h !== h){ m._h = h; m.innerHTML = h; } }
   const c = $('onApC'); if (!c) return;
   const bloqueado = NET.carrera && !NET.terminado, tope = maxApuesta();
-  const h = APUESTAS.map(a => '<button data-a="' + a + '" class="' + (NET.apuesta === a ? 'on' : '') + '"' + (a > tope || bloqueado ? ' disabled' : '') + '>' + (a ? '🪙' + num.format(a) : 'NADA') + '</button>').join('');
+  const h = APUESTAS.map(a => '<button data-a="' + a + '" class="' + (NET.apuesta === a ? 'on' : '') + '"' + (a > tope || bloqueado ? ' disabled' : '') + '>' + (a ? num.format(a) : 'SIN APUESTA') + '</button>').join('');
   if (c._h !== h){ c._h = h; c.innerHTML = h; }
-  $('onApT').textContent = NET.apuesta ? 'Bote: 🪙' + num.format(NET.apuesta*2) + ' · el ganador se lleva 🪙' + num.format(NET.apuesta) + ' del otro' : 'Sin apuesta: solo por el honor';
+  $('onApT').textContent = NET.apuesta ? 'Bote ' + num.format(NET.apuesta*2) + ' monedas · el ganador cobra ' + num.format(NET.apuesta) + ' del rival' : 'Sin apuesta: solo por el honor';
 }
 function ponerApuesta(v){ NET.apuesta = Math.min(v, maxApuesta()); pintarRivalidad(); enviar({k:'ap', v:NET.apuesta}); }
 function recibirApuesta(v){
@@ -3105,7 +3151,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212213758';
+const BUILD_ID = '20261212214012';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
