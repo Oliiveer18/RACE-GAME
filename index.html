@@ -530,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v58 · 12/12 22:05</div>
+<div id="version">v58 · 12/12 22:06</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -674,6 +674,8 @@ body.coche #tGas .cabS{display:none}
 #online #onInicio #onCrear{padding:16px;border-radius:14px;font-size:14px;letter-spacing:.24em;background:linear-gradient(180deg,#ffe08a,#e8a92c)}
 #online #onInicio button#onUnir{padding:15px;border-radius:14px;font-size:13px;letter-spacing:.22em;background:#ffffff10;color:#fff;border:1px solid #ffffff33}
 #online input{font-size:30px;letter-spacing:.3em;font-weight:300;background:#00000066;border:1px solid #ffffff22}
+#ajustes .fila2{display:flex;gap:8px;margin:10px 0}
+#ajustes .fila2 button,#svExp,#svImp{flex:1;width:auto;margin:0;padding:13px 8px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff06);border:1px solid #ffffff33;color:#fff;font-size:11px;font-weight:800;letter-spacing:.16em;-webkit-text-fill-color:#fff;opacity:1}
 </style>
 
 <script type="module">
@@ -3255,7 +3257,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212220553';
+const BUILD_ID = '20261212220600';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
