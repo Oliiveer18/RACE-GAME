@@ -239,6 +239,7 @@ body.enmenu #mon{visibility:hidden}
 #rkLista td:last-child{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;color:#9dffa9}
 #rkLista small{display:block;font-size:11px;opacity:.65;font-weight:600}
 #rkLista tr.yo{background:#ffc83a33}
+#rkCerrar{display:block;width:100%;margin-top:12px;padding:14px;border-radius:16px;background:#2a1d15;border:2px solid #ffffff44;color:#fff;font-weight:900;font-size:16px}
 #ajustes{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,8,5,.94);overflow:auto}
 #ajustes[hidden]{display:none}
 #ajustes .caja{width:min(420px,100%);text-align:left}
@@ -341,7 +342,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v49</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v50</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -396,7 +397,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v49 · 12/12 21:10</div>
+<div id="version">v50 · 12/12 21:23</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2838,7 +2839,7 @@ setTimeout(() => { if (PRO._regalo){ const g = PRO._regalo; delete PRO._regalo; 
 
 /* ---------- Ranking global de las carreras online de 5 km (Supabase) ----------
    Rellena RANK.url y RANK.key con los datos del proyecto (ver ranking.sql). Mientras estén vacíos, el ranking queda oculto. */
-const RANK = {url:'', key:''};
+const RANK = {url:'https://ykyguvruakntpchxplon.supabase.co', key:'sb_publishable_sactta5xtive7JL5Pn85AQ__bz3guKe'};
 const RANK_ON = () => !!(RANK.url && RANK.key);
 const rankUid = (() => { let u = ''; try{ u = localStorage.getItem('autopista.uid') || ''; if (u.length < 16){ u = (crypto.randomUUID ? crypto.randomUUID() : (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2))).replace(/-/g, ''); localStorage.setItem('autopista.uid', u); } }catch(e){ u = u || 'anon' + Math.random().toString(36).slice(2, 12) + Date.now(); } return u; })();
 let rankTipo = 'moto', rankCola = [];
@@ -2848,7 +2849,7 @@ const rankLimpia = s => String(s).replace(/[<>&"']/g, c => ({'<':'&lt;', '>':'&g
 async function rankLlamar(ruta, opc = {}, ms = 8000){
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
   try{
-    const r = await fetch(RANK.url + ruta, Object.assign({signal:ac.signal, headers:{apikey:RANK.key, Authorization:'Bearer ' + RANK.key, 'Content-Type':'application/json'}}, opc));
+    const r = await fetch(RANK.url + ruta, Object.assign({signal:ac.signal, headers:Object.assign({apikey:RANK.key, 'Content-Type':'application/json'}, RANK.key.startsWith('eyJ') ? {Authorization:'Bearer ' + RANK.key} : {})}, opc));
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const tx = await r.text(); return tx ? JSON.parse(tx) : null;
   } finally { clearTimeout(t); }
@@ -2906,6 +2907,7 @@ function rankAbrir(){
   };
   ini();
 }
+window.__rank = {enviar:rankEnviar, pintar:rankPintar};
 
 /* ---------- Guardado profesional: copia en IndexedDB, recuperación automática, código de guardado y almacenamiento persistente ---------- */
 const CLAVES_GUARDADO = ['autopista.pro', 'autopista.ajustes', 'autopista.record', 'autopista.caballito', 'autopista.vehiculo', 'autopista.camara', 'autopista.camara.moto', 'autopista.camara.coche', 'autopista.directo'];
@@ -2977,7 +2979,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212211037';
+const BUILD_ID = '20261212212309';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
