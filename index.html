@@ -535,7 +535,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v70 · estabilidad</div>
+<div id="version">v71 · estabilidad</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -643,7 +643,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
 #fxFlare .f5{left:calc(var(--sx) + var(--dx)*2.4);top:calc(var(--sy) + var(--dy)*2.4);width:110px;height:110px;background:radial-gradient(circle,rgba(160,255,200,.0) 45%,rgba(160,255,200,.2) 62%,transparent 70%)}
 body.enmenu #fxRayas,body.enmenu #fxVineta,body.enmenu #fxFlare{display:none}
 /* WebKit: no reservar capas de pantalla completa para efectos invisibles. */
-body.ios-webkit #fxRayas{will-change:auto}
+body.ios-webkit #fxRayas{will-change:auto;background:none;background-size:100% 100%;-webkit-mask-image:none;mask-image:none}
 body.ios-webkit #fxFlare{mix-blend-mode:normal}
 body.ios-webkit #destello,body.ios-webkit #borde,body.ios-webkit #borde::after{will-change:auto}
 </style>
@@ -1110,7 +1110,7 @@ mar.position.set(-10, -14, ZC);
 function rayasAire(n, color){
   const pos = new Float32Array(n*6), datos = [];
   for (let i = 0; i < n; i++) datos.push({x:(azar()<.5?-1:1)*(2.2+azar()*9), y:.3+azar()*6, z:-azar()*60});
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
   const mat = new THREE.LineBasicMaterial({color, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false});
   const m = new THREE.LineSegments(g, mat); m.frustumCulled = false; scene.add(m);
   return {n, pos, datos, g, mat, m};
@@ -3350,7 +3350,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
-const BUILD_ID = '20261212231100';
+const BUILD_ID = '20261212231400';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3833,6 +3833,33 @@ const fxEl = (() => {
   const mk = (id, html = '') => { let e = document.getElementById(id); if (!e){ e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.appendChild(e); } return e; };
   mk('fxExp'); return {rayas:mk('fxRayas'), vineta:mk('fxVineta'), flare:mk('fxFlare', '<i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i>')};
 })();
+// WebKit: hornear las rayas y su máscara una sola vez, en vez de combinar
+// una máscara CSS con un degradado cónico en una superficie que gira cada frame.
+function prepararRayasIOS(){
+  if (!esIOS) return;
+  try {
+    const cv = document.createElement('canvas');
+    const a = Math.max(.25, Math.min(4, innerWidth / Math.max(1, innerHeight)));
+    cv.width = Math.max(256, Math.round(1024*Math.min(1,a)));
+    cv.height = Math.max(256, Math.round(1024*Math.min(1,1/a)));
+    const g = cv.getContext('2d'), w = cv.width, h = cv.height;
+    if (!g) return;
+    const x = w*.5, y = h*.52, R = Math.hypot(w,h), rad = Math.PI/180;
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    for (let i = 0; i < 40; i++){
+      const lo = (i*9 + 4.3)*rad - Math.PI/2, hi = (i*9 + 4.8)*rad - Math.PI/2;
+      g.beginPath(); g.moveTo(x,y); g.arc(x,y,R,lo,hi); g.closePath(); g.fill();
+    }
+    g.globalCompositeOperation = 'destination-in';
+    g.save(); g.translate(x,y); g.scale(w*.5*Math.SQRT2,h*.52*Math.SQRT2);
+    const m = g.createRadialGradient(0,0,.34,0,0,.82);
+    m.addColorStop(0,'rgba(0,0,0,0)'); m.addColorStop(1,'rgba(0,0,0,1)');
+    g.fillStyle = m; g.fillRect(-2,-2,4,4); g.restore();
+    fxEl.rayas.style.backgroundImage = 'url("' + cv.toDataURL('image/png') + '")';
+    cv.width = cv.height = 1;
+  } catch(e){ anotarPrueba('textura de velocidad no disponible'); }
+}
+prepararRayasIOS();
 const FX = {t:0, humoT:0, llamaT:0, haz:0, fov:0, rot:0};
 
 // Haz de los faros sobre el asfalto: dos lóbulos que se funden
@@ -4521,10 +4548,11 @@ let registrarCarga = () => {}, tPruebaCarrera = null;
     if (ant && ant.e !== 'cerrado' && ant.e !== 'menú' && Date.now() - ant.t < 600000){
       const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada' + (ant.geo == null ? '' : ' · G:' + ant.geo + ' T:' + ant.tex + ' DPR:' + ant.q + ' D:' + ant.calls);
       dgLog(msg); localStorage.setItem('autopista.ultimaCaida', msg);
+      if (ant.kmh != null) dgLog('Última muestra: ' + ant.kmh + ' km/h · ' + ant.met + ' m · cámara ' + ant.cam + ' · rayas ' + ant.rayas + ' · versión ' + (ant.b || '?'));
     }
   }catch(e){}
   if (typeof renderer !== 'undefined') renderer.domElement.addEventListener('webglcontextlost', () => dgLog('WEBGL: contexto gráfico perdido'));
-  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls})); }catch(x){} };
+  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls,kmh:Math.round(E.v*3.6),met:Math.round(E.dist),cam:E.camara,rayas:fxEl.rayas.style.opacity})); }catch(x){} };
   registrarCarga = latido;
   setInterval(() => latido(), 1500); latido();
   addEventListener('pagehide', () => latido('cerrado'));
