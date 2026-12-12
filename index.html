@@ -219,6 +219,8 @@ body.enmenu #mon{visibility:hidden}
 .etapa{color:var(--acento);font-weight:800}
 #garaje{background:transparent !important;pointer-events:none}
 #garaje>*{pointer-events:auto}
+#gAyuda{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;font-weight:800;color:#fff;opacity:0;pointer-events:none;text-shadow:0 1px 4px #000;animation:gAy 6s ease-out 1.2s both}
+@keyframes gAy{0%{opacity:0}12%{opacity:.85}80%{opacity:.85}100%{opacity:0}}
 #gVista{position:absolute;left:0;right:0;top:56px;bottom:62%;pointer-events:auto;touch-action:none}
 #gPanel{position:absolute;left:0;right:0;bottom:0;height:62%;display:flex;flex-direction:column;background:rgba(16,8,5,.97);border-radius:18px 18px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);box-shadow:0 -8px 30px #000a}
 @media (orientation:landscape){#gPanel{left:auto;width:52%;height:100%;border-radius:18px 0 0 18px;padding-top:calc(env(safe-area-inset-top) + 10px)}#gVista{right:52%;bottom:0}#gTop{width:46%}}
@@ -331,7 +333,7 @@ body.enmenu #mon{visibility:hidden}
 </style>
 <div id="garaje" hidden>
   <div id="gTop"><button id="gCerrar">◀ VOLVER</button><div id="gCab">NIVEL <b id="gNivel">1</b> · 🪙 <b id="gMonedas">0</b><div id="gXp"><i id="gXpb"></i></div></div></div>
-  <div id="gVista"></div>
+  <div id="gVista"><div id="gAyuda">↔ Arrastra para girar · ✌ Pellizca para zoom · doble toque: reiniciar</div></div>
   <div id="gPanel">
   <div id="gTabs"><button data-t="coches"><svg viewBox="0 0 20 20"><path d="M2.5 13.5l1.4-4.6A2 2 0 0 1 5.8 7.5h8.4a2 2 0 0 1 1.9 1.4l1.4 4.6M2.5 13.5h15v3h-15z"/><circle cx="6" cy="16.5" r=".6"/><circle cx="14" cy="16.5" r=".6"/></svg><span>Garaje</span></button><button data-t="mejoras"><svg viewBox="0 0 20 20"><path d="M14.5 3a4 4 0 0 0-3.7 5.4L3 16.2 4.8 18l7.8-7.8A4 4 0 0 0 18 6.5l-2.4 2.4-2-.5-.5-2 2.4-2.4A4 4 0 0 0 14.5 3z"/></svg><span>Rendim.</span></button><button data-t="aspecto"><svg viewBox="0 0 20 20"><path d="M10 2.5c3 4 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5 5-9z"/></svg><span>Aspecto</span></button><button data-t="neones"><svg viewBox="0 0 20 20"><path d="M11 2L4 11h5l-1 7 8-10h-5z"/></svg><span>Neones</span></button><button data-t="misiones"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/><circle cx="10" cy="10" r=".8" fill="currentColor"/></svg><span>Misiones</span></button><button data-t="perfil"><svg viewBox="0 0 20 20"><path d="M4 17V9M10 17V3M16 17v-6"/></svg><span>Perfil</span></button></div>
   <div id="gCuerpo"></div>
@@ -342,7 +344,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v50</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v51</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -397,7 +399,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v50 · 12/12 21:23</div>
+<div id="version">v51 · 12/12 21:24</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2796,18 +2798,38 @@ function vistaTaller(){
   tallerAnt = t;
 }
 {
+  // Control táctil del taller: arrastra = girar (con inercia) y subir/bajar, pellizca = zoom suave, doble toque = recolocar la cámara.
+  // La lista de dedos se contrasta con los eventos de toque reales: si el navegador pierde un "dedo arriba", ya no se queda el pellizco "atascado".
   const v = document.getElementById('gVista'), dedos = new Map();
-  let dist0 = 0, zoom0 = 1;
+  let dist0 = 0, zoom0 = 1, tUlt = 0;
   const dos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  v.addEventListener('pointerdown', e => { dedos.set(e.pointerId, {x:e.clientX, y:e.clientY}); v.setPointerCapture(e.pointerId); cam.hold = 0; cam.pausa = 4; if (dedos.size === 2){ dist0 = dos() || 1; zoom0 = cam.zoom; } });
+  const podar = n => { while (dedos.size > n){ dedos.delete(dedos.keys().next().value); } };
+  setTimeout(() => { cam.zoomT = cam.zoom; cam.altT = cam.alt; cam.vg = 0; cam.arrastra = 0; }, 0);   // 'cam' se declara más abajo (sala.js)
+  window.__taller = {get cam(){ return cam; }, get giro(){ return giroTaller; }, dedos};
+  const soltarTodo = () => { dedos.clear(); cam.arrastra = 0; };
+  v.addEventListener('pointerdown', e => {
+    if (dedos.size && e.pointerType === 'touch' && !nTocaTaller()) dedos.clear();
+    dedos.set(e.pointerId, {x:e.clientX, y:e.clientY, t:performance.now()});
+    try{ v.setPointerCapture(e.pointerId); }catch(x){}
+    cam.hold = 0; cam.pausa = 4; cam.vg = 0; cam.arrastra = dedos.size;
+    if (dedos.size === 2){ dist0 = dos() || 1; zoom0 = cam.zoomT; }
+    const ahora = performance.now();
+    if (dedos.size === 1 && ahora - tUlt < 320){ cam.zoomT = 1; cam.altT = 0; cam.pausa = 0; cam.hold = 0; cam.foco = null; ruido && ruido(.04, 2400, 1800, .04); }
+    tUlt = dedos.size === 1 ? ahora : 0;
+  });
   v.addEventListener('pointermove', e => {
     const d = dedos.get(e.pointerId); if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; cam.pausa = 4;
-    if (dedos.size >= 2) cam.zoom = Math.max(.55, Math.min(1.6, zoom0*dist0/(dos() || 1)));
-    else { giroTaller -= dx*.012; cam.alt = Math.max(-.7, Math.min(1.8, cam.alt + dy*.012)); }
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, ahora = performance.now(), dt = Math.max(.008, (ahora - d.t)/1000); d.x = e.clientX; d.y = e.clientY; d.t = ahora; cam.pausa = 4;
+    if (dedos.size >= 2){ cam.zoomT = Math.max(.55, Math.min(1.6, zoom0*dist0/(dos() || 1))); }
+    else { giroTaller -= dx*.012; cam.vg = cam.vg*.6 + (-dx*.012/dt)*.4; cam.altT = Math.max(-.7, Math.min(1.8, cam.altT + dy*.012)); if (Math.abs(dx) + Math.abs(dy) > 6) tUlt = 0; }
   });
-  v.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(.55, Math.min(1.6, cam.zoom*(1 + e.deltaY*.001))); cam.pausa = 4; }, {passive:false});
-  for (const ev of ['pointerup','pointercancel','lostpointercapture']) v.addEventListener(ev, e => { dedos.delete(e.pointerId); });
+  v.addEventListener('wheel', e => { e.preventDefault(); cam.zoomT = Math.max(.55, Math.min(1.6, cam.zoomT*(1 + e.deltaY*.001))); cam.pausa = 4; }, {passive:false});
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) v.addEventListener(ev, e => { dedos.delete(e.pointerId); cam.arrastra = dedos.size; if (!dedos.size) cam.pausa = Math.max(cam.pausa, 2.5); });
+  // Verdad del táctil: cuántos dedos hay realmente apoyados sobre la pantalla del taller
+  let nT = 0; const nTocaTaller = () => nT;
+  for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(ev, e => { nT = e.touches.length; if (!nT) soltarTodo(); else podar(nT); }, {capture:true, passive:true});
+  document.addEventListener('visibilitychange', soltarTodo);
+  new MutationObserver(soltarTodo).observe(document.getElementById('garaje'), {attributes:true, attributeFilter:['hidden']});
 }
 
 /* ----- Ajustes (volumen, vibración, sensibilidad) ----- */
@@ -2979,7 +3001,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212212309';
+const BUILD_ID = '20261212212414';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3388,6 +3410,9 @@ function focoSala(k){
 function camaraTaller(dt, esMoto){
   const k = innerWidth > innerHeight ? .8 : 1.5;
   cam.pausa = Math.max(0, cam.pausa - dt); cam.hold = Math.max(0, cam.hold - dt);
+  // inercia al soltar, zoom y altura suavizados
+  if (!cam.arrastra){ giroTaller += (cam.vg || 0)*dt; cam.vg = (cam.vg || 0)*Math.exp(-3.2*dt); if (Math.abs(cam.vg) < .01) cam.vg = 0; }
+  cam.zoom = suave(cam.zoom, cam.zoomT === undefined ? cam.zoom : cam.zoomT, 9, dt); cam.alt = suave(cam.alt, cam.altT === undefined ? cam.alt : cam.altT, 9, dt);
   if (!cam.pausa) cam.thA += dt*.32;
   cam.w = suave(cam.w, cam.hold > 0 && cam.foco ? 1 : 0, cam.hold > 0 ? 3.2 : 1.8, dt);
   const thO = cam.thA + giroTaller, RO = (esMoto ? 4.3 : 8.2)*k*cam.zoom, hO = (esMoto ? 1.5 : 1.9) + Math.sin(cam.thA*.7)*.25 + cam.alt;
