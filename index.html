@@ -311,7 +311,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v37</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v38</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -365,7 +365,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v37 · 12/12 20:16</div>
+<div id="version">v38 · 12/12 20:21</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2774,7 +2774,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212201624';
+const BUILD_ID = '20261212202135';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3561,7 +3561,8 @@ window.__sonido = {audio:() => audio, MOT};
 const teclas = {}, dedo = {};
 let mando = null, antesLado = 0, antes = [], mandoBloqueado = false, stickCab = false;
 let nToques = 0, tToque = 0;
-const ptDown = new Set();   // punteros que siguen apoyados según los eventos del navegador
+const ptDown = new Set();
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && document.body.classList.contains('conmando')){ document.body.classList.remove('conmando'); dedo.auto = true; } }, true);   // punteros que siguen apoyados según los eventos del navegador
 addEventListener('pointerdown', e => ptDown.add(e.pointerId), true);
 for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => ptDown.delete(e.pointerId), true);
 // Si el navegador suelta la "captura" del dedo sin que el dedo se haya levantado (avisos, banners, capas nuevas…), se vuelve a capturar en vez de soltar el mando
@@ -3661,7 +3662,7 @@ function leerMando(){
   catch(e){ mandoBloqueado = true; }
   const p = lista.find(g => g.mapping === 'standard') || lista[0] || null;
   if (!!p !== !!mando){
-    document.body.classList.toggle('conmando', !!p); soltarTactil();
+    if (!p) document.body.classList.remove('conmando'); soltarTactil();   // el mando solo oculta el táctil cuando se USA, no por estar conectado
     $('mando').textContent = p ? '🎮 Mando conectado' : 'Sin mando';
     $('estado').textContent = p ? '🎮 Mando conectado. Pulsa ✕ para jugar' : 'Con mando: conéctalo y pulsa ✕';
     if (!p && E.jugando) pausar();
@@ -3682,6 +3683,8 @@ function leerMando(){
   stickCab = stickCab ? y > .25 : y > .55;
   if (stickCab){ r.cab = true; r.fuerza = clamp((y - .25)/.7, 0, 1); }
   r.gas = bot(7); r.freno = bot(6); r.turbo = !!pulsado[0] && E.jugando;
+  // El táctil se oculta solo si el mando se está usando de verdad y no has tocado la pantalla hace poco (un mando dormido o con deriva ya no deja el móvil sin controles)
+  if ((pulsado.some(Boolean) || Math.abs(x) > .5 || Math.abs(y) > .6) && performance.now() - tToque > 3000 && !ptDown.size) document.body.classList.add('conmando');
   if (antes.length){
     if (nuevo(9)) E.jugando ? pausar() : jugar();
     else if (nuevo(0) && !E.jugando) jugar();
