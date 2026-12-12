@@ -314,7 +314,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v46</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v47</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -368,7 +368,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v46 · 12/12 20:56</div>
+<div id="version">v47 · 12/12 21:02</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2799,7 +2799,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212205615';
+const BUILD_ID = '20261212210214';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3800,7 +3800,7 @@ function elegirVehiculo(v){
 const cambiarVehiculo = () => elegirVehiculo(E.vehiculo === 'moto' ? 'coche' : 'moto');
 function jugar(){
   if (E.fin){ if (E.caida > 0) return; reiniciar(); }
-  E.jugando = true; E.vistaMenu = false; E.pausa = false; $('menu').hidden = true;
+  E.jugando = true; E.vistaMenu = false; E.pausa = false; E.pausaAuto = false; $('menu').hidden = true;
   $('menu').classList.remove('fin', 'pausa');
   if (E.dist < 1 && !NET.carrera){
     if (dedo.auto && !mando){
@@ -3829,7 +3829,11 @@ $('jugar').addEventListener('click', () => { activarSonido(); jugar(); });
 $('bPausa').addEventListener('click', () => E.jugando ? pausar() : jugar());
 $('bCam').addEventListener('click', cambiarCamara);
 $('bSon').addEventListener('click', () => { silencio = !silencio; $('bSon').textContent = silencio ? '🔇' : '🔊'; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && E.jugando) pausar(); });
+// Si iOS tapa el juego un instante (aviso, mensaje, centro de control), se pausa y al volver SIGUE solo, con unos segundos de invulnerabilidad. Antes te dejaba en el menú de pausa
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ if (E.jugando && !NET.carrera){ pausar(); E.pausaAuto = true; try{ dgLog('pausa automática: la página se ocultó'); }catch(e){} } }
+  else if (E.pausaAuto){ setTimeout(() => { if (E.pausaAuto && E.pausa && !E.jugando && !E.fin){ E.pausaAuto = false; jugar(); E.inv = Math.max(E.inv || 0, 3); avisar('¡SIGUE!', '', '#ffe08a'); } E.pausaAuto = false; }, 500); }
+});
 
 let offsetActivo = true;
 function fijarOffset(si){ if (si === offsetActivo) return; offsetActivo = si; ajustar(); }
