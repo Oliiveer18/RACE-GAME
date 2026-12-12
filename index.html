@@ -2045,9 +2045,9 @@ function mirarRecord(){
   }
   m.classList.toggle('record', pasado);
   m.classList.toggle('casi', !pasado && p > meta*.8);
-  $('recf').style.width = clamp(p/meta*100, 0, 100) + '%';
-  $('rect').textContent = pasado ? (record ? '🏆 RÉCORD SUPERADO' : '🏆 META SUPERADA')
-    : (p > meta*.8 ? '¡CASI! ' : '') + 'FALTAN ' + num.format(meta - p + 1) + (record ? ' PARA EL RÉCORD' : ' PARA LA META');
+  setS('recf', 'width', clamp(p/meta*100, 0, 100) + '%');
+  setT('rect', pasado ? (record ? '🏆 RÉCORD SUPERADO' : '🏆 META SUPERADA')
+    : (p > meta*.8 ? '¡CASI! ' : '') + 'FALTAN ' + num.format(meta - p + 1) + (record ? ' PARA EL RÉCORD' : ' PARA LA META'));
 }
 function mostrarInicio(){
   $('titulo').innerHTML = 'AUTOPISTA<em>AL LÍMITE</em>'; $('jugar').textContent = 'JUGAR';
@@ -3814,6 +3814,7 @@ function emitir(x, y, z, color, vx, vy, vz, tam, vida, grav = 0){
   p.vida = p.total = vida; p.g = grav; p.t = tam; p.m.visible = true;
 }
 
+const FX_RUEDAS_M = [.55, -.55], FX_RUEDAS_C = [1.45], FX_ANCHO_M = [0], FX_ANCHO_C = [-.72, .72];
 function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   const juega = E.jugando && !E.fin && !E.vistaMenu;
   FX.t += dt;
@@ -3822,8 +3823,9 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   FX.fov = suave(FX.fov, (juega || EXH.on) && turbo ? 1 : 0, turbo ? 5 : 2.5, dt); E.fovT = FX.fov;
   const vel = juega || EXH.on ? clamp((kmh - 150)/170, 0, 1) : 0;
   FX.rot += dt*(30 + vel*80);
-  fxEl.rayas.style.opacity = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
-  fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
+  const opRayas = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
+  if (fxEl.rayas.style.opacity !== opRayas) fxEl.rayas.style.opacity = opRayas;
+  if (+opRayas > 0) fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
   fxEl.vineta.style.opacity = (juega || EXH.on ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
   fxEl.vineta.classList.toggle('turbo', FX.fov > .15);
   // 2. Faros: haz sobre el asfalto (más fuerte en túnel y tormenta)
@@ -3836,8 +3838,8 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
     hazRuta.position.set(E.x, .05, -22 + (esMoto ? 0 : 1)); hazRuta.rotation.z = 0;
   }
   if (!juega){ if (EXH.on) exhibicionLlamas(dt, esMoto); return; }
-  const ruedasZ = esMoto ? [.55, -.55] : [1.45];
-  const anchoR = esMoto ? [0] : [-.72, .72];
+  const ruedasZ = esMoto ? FX_RUEDAS_M : FX_RUEDAS_C;
+  const anchoR = esMoto ? FX_ANCHO_M : FX_ANCHO_C;
   // 3. Humo de neumáticos al frenar fuerte o derrapar
   FX.humoT -= dt;
   const frena = (E.frenoAct || 0) > .4 && v > 22, derrapa = Math.abs(E.vx) > (esMoto ? 8 : 7.5) && v > 38;
@@ -3864,14 +3866,14 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
     const d = camera.getWorldDirection(_dirFx), sol = _solFx.set(-.2, .1, -1).normalize();
     const alin = d.dot(sol);
     if (alin > .55){
-      const p = _solFx.clone().multiplyScalar(400).add(camera.position).project(camera);
+      const p = _proyFx.copy(_solFx).multiplyScalar(400).add(camera.position).project(camera);
       const a = clamp((alin - .55)/.4, 0, 1)*Math.min(1, brillo)*.9, sx = (p.x*.5 + .5)*innerWidth, sy = (-p.y*.5 + .5)*innerHeight, cx = innerWidth/2, cy = innerHeight/2;
       cont.style.opacity = (a*.65).toFixed(3); cont.style.setProperty('--sx', sx.toFixed(0) + 'px'); cont.style.setProperty('--sy', sy.toFixed(0) + 'px');
       cont.style.setProperty('--dx', ((cx - sx)*.5).toFixed(0) + 'px'); cont.style.setProperty('--dy', ((cy - sy)*.5).toFixed(0) + 'px');
     } else cont.style.opacity = 0;
   } else cont.style.opacity = 0;
 }
-const _dirFx = new THREE.Vector3(), _solFx = new THREE.Vector3();
+const _dirFx = new THREE.Vector3(), _solFx = new THREE.Vector3(), _proyFx = new THREE.Vector3();
 
 /* ---------- Transiciones entre escenarios: pasos cubiertos con portales, mezcla continua de cielo, niebla y luz, y adaptación de la vista ---------- */
 const ZCOL = ZONAS.map(z => ({cielo:z.cielo.map(c => new THREE.Color(c)), niebla:new THREE.Color(z.niebla[0]), luzA:new THREE.Color(z.luz[0]), luzB:new THREE.Color(z.luz[1])}));
@@ -4829,19 +4831,21 @@ function dibujar(dt, s, real){
     setT('comboT', NIVELES[E.nivel].nombre || 'COMBO');
     setS('comboF', 'transform', 'scaleX(' + (Math.round(clamp(E.tCombo/5, 0, 1)*50)/50) + ')');
   }
-  { const v = $('version'); if (v) v.style.visibility = E.jugando && !E.vistaMenu ? 'hidden' : ''; }   // la versión solo se ve en los menús
+  { const v = $('version'); if (v){ const vis = E.jugando && !E.vistaMenu ? 'hidden' : ''; if (v.style.visibility !== vis) v.style.visibility = vis; } }   // la versión solo se ve en los menús
   { const gp = $('tGas'), on = esMoto && !E.fin && E.cab > .05; gp.classList.toggle('lift', on); if (on) gp.style.setProperty('--cabc', E.cab > PUNTO - .08 ? '#ff3b2a' : E.cab > .9 ? '#ffc83a' : '#7dff8a'); }
   const medidor = $('cabm'), enAire = esMoto && !E.fin && E.cab > .06;
   medidor.classList.toggle('ver', enAire);
   if (enAire){
     const peligro = E.cab > PUNTO - .08;
     medidor.classList.toggle('peligro', peligro);
-    $('cabn').style.bottom = clamp(E.cab/VUELCO*100, 0, 100) + '%';
-    $('cabx').textContent = peligro ? (mando ? '¡Afloja el stick!' : '¡Suelta!') : 'x' + multCab(E.cab);
-    $('cabp').textContent = '+' + Math.round(E.pozo);
-    $('cabt').textContent = E.tCab.toFixed(1) + ' s';
+    setS('cabn', 'bottom', clamp(E.cab/VUELCO*100, 0, 100) + '%');
+    setT('cabx', peligro ? (mando ? '¡Afloja el stick!' : '¡Suelta!') : 'x' + multCab(E.cab));
+    setT('cabp', '+' + Math.round(E.pozo));
+    setT('cabt', E.tCab.toFixed(1) + ' s');
   }
-  $('turbo').style.width = (E.turbo*100) + '%'; $('tTurbo').style.setProperty('--p', (E.turbo*100) + '%');
+  const nivelTurbo = (E.turbo*100).toFixed(1) + '%';
+  setS('turbo', 'width', nivelTurbo);
+  const btTurbo = $('tTurbo'); if (btTurbo.style.getPropertyValue('--p') !== nivelTurbo) btTurbo.style.setProperty('--p', nivelTurbo);
   dibujarEspejo(camX);
   animarLuces(); vistaTaller(); efectosCarrera(dt, esMoto, fpMoto, cabinaOn); exhibicionFrame(dt, esMoto);
   const ee = est(idActivo());
