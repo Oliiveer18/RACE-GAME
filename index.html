@@ -535,7 +535,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v69 · estabilidad</div>
+<div id="version">v70 · estabilidad</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -642,6 +642,10 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
 #fxFlare .f4{left:calc(var(--sx) + var(--dx)*1.7);top:calc(var(--sy) + var(--dy)*1.7);width:36px;height:36px;background:radial-gradient(circle,rgba(255,150,90,.45),transparent 70%)}
 #fxFlare .f5{left:calc(var(--sx) + var(--dx)*2.4);top:calc(var(--sy) + var(--dy)*2.4);width:110px;height:110px;background:radial-gradient(circle,rgba(160,255,200,.0) 45%,rgba(160,255,200,.2) 62%,transparent 70%)}
 body.enmenu #fxRayas,body.enmenu #fxVineta,body.enmenu #fxFlare{display:none}
+/* WebKit: no reservar capas de pantalla completa para efectos invisibles. */
+body.ios-webkit #fxRayas{will-change:auto}
+body.ios-webkit #fxFlare{mix-blend-mode:normal}
+body.ios-webkit #destello,body.ios-webkit #borde,body.ios-webkit #borde::after{will-change:auto}
 </style>
 <style>#fxExp{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}body.enmenu #fxExp{display:none}</style>
 <style>#ajustes .chips{gap:8px;margin-top:6px}#ajustes .chips .tog{flex:1;text-align:center;padding:9px 6px}</style>
@@ -721,6 +725,7 @@ const suave = (a,b,k,dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 
 /* ---------- Escena: low-poly con bruma ---------- */
 const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (esIOS) document.body.classList.add('ios-webkit');
 const pruebaEstabilidad = window.__pruebaEstabilidad;
 const anotarPrueba = (fase, datos) => pruebaEstabilidad?.anotar(fase, datos);
 anotarPrueba('iniciando WebGL');
@@ -1846,8 +1851,8 @@ function dibujarEspejo(camX){
   espejoCam.position.set(camX, 1.3, .2);
   espejoCam.lookAt(camX - uCurva.value*0, 1.1, 40);
   const vis = cabina.visible, vis2 = cm.visible; cabina.visible = false; cm.visible = false;
-  renderer.setRenderTarget(espejoRT); renderer.render(scene, espejoCam); renderer.setRenderTarget(null);
-  cabina.visible = vis; cm.visible = vis2;
+  try{ renderer.setRenderTarget(espejoRT); renderer.render(scene, espejoCam); }
+  finally{ renderer.setRenderTarget(null); cabina.visible = vis; cm.visible = vis2; }
 }
 
 /* ---------- Cabina de la moto (primera persona): manillar, manos, cuadro digital, tanque y retrovisores ---------- */
@@ -3260,7 +3265,14 @@ function idb(modo, fn){
       const rq = indexedDB.open('autopista', 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
       rq.onerror = () => ko(rq.error);
-      rq.onsuccess = () => { const tx = rq.result.transaction('kv', modo), st = tx.objectStore('kv'), r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => ko(tx.error); };
+      rq.onsuccess = () => {
+        const db = rq.result;
+        try{
+          const tx = db.transaction('kv', modo), st = tx.objectStore('kv'), r = fn(st);
+          tx.oncomplete = () => { db.close(); ok(r && r.result); };
+          tx.onerror = tx.onabort = () => { db.close(); ko(tx.error); };
+        }catch(e){ db.close(); ko(e); }
+      };
     }catch(e){ ko(e); }
   });
 }
@@ -3338,7 +3350,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
-const BUILD_ID = '20261212230830';
+const BUILD_ID = '20261212231100';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3853,6 +3865,7 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   FX.rot += dt*(30 + vel*80);
   const opRayas = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
   if (fxEl.rayas.style.opacity !== opRayas) fxEl.rayas.style.opacity = opRayas;
+  if (esIOS) fxEl.rayas.style.visibility = +opRayas > 0 ? 'visible' : 'hidden';
   if (+opRayas > 0) fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
   fxEl.vineta.style.opacity = (juega || EXH.on ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
   fxEl.vineta.classList.toggle('turbo', FX.fov > .15);
@@ -3865,7 +3878,7 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
     hazRuta.material.opacity = FX.haz*(.8 + .2*clamp(v/60, 0, 1)); hazRuta.material.color.set(e.fa || '#fff2d0');
     hazRuta.position.set(E.x, .05, -22 + (esMoto ? 0 : 1)); hazRuta.rotation.z = 0;
   }
-  if (!juega){ if (EXH.on) exhibicionLlamas(dt, esMoto); return; }
+  if (!juega){ fxEl.flare.style.opacity = '0'; if (esIOS) fxEl.flare.style.visibility = 'hidden'; if (EXH.on) exhibicionLlamas(dt, esMoto); return; }
   const ruedasZ = esMoto ? FX_RUEDAS_M : FX_RUEDAS_C;
   const anchoR = esMoto ? FX_ANCHO_M : FX_ANCHO_C;
   // 3. Humo de neumáticos al frenar fuerte o derrapar
@@ -3900,6 +3913,7 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
       cont.style.setProperty('--dx', ((cx - sx)*.5).toFixed(0) + 'px'); cont.style.setProperty('--dy', ((cy - sy)*.5).toFixed(0) + 'px');
     } else cont.style.opacity = 0;
   } else cont.style.opacity = 0;
+  if (esIOS) cont.style.visibility = +cont.style.opacity > 0 ? 'visible' : 'hidden';
 }
 const _dirFx = new THREE.Vector3(), _solFx = new THREE.Vector3(), _proyFx = new THREE.Vector3();
 
@@ -4017,7 +4031,12 @@ function activarSonido(){
       audio = {ctx,g,f,osc,vg:ng,vf:nf};
       anotarPrueba('AudioContext creado', {estado:ctx.state});
     }
-    audio.ctx.resume();
+    if (audio.ctx.state !== 'running' && audio.ctx.state !== 'closed' && !audio.reanudando){
+      audio.reanudando = true;
+      const a = audio;
+      try{ Promise.resolve(a.ctx.resume()).catch(() => {}).finally(() => { a.reanudando = false; }); }
+      catch(e){ a.reanudando = false; }
+    }
   }catch(e){}
 }
 addEventListener('pointerdown', activarSonido);
@@ -4045,7 +4064,9 @@ function ruido(dur, desde, hasta, vol){
     src.buffer = buf; f.type = 'lowpass';
     f.frequency.setValueAtTime(desde, t); f.frequency.exponentialRampToValueAtTime(hasta, t+dur);
     g.gain.setValueAtTime(Math.max(.0002, vol*AJ.vol*AJ.fx), t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
-    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.onended = () => { src.onended = null; src.disconnect(); f.disconnect(); g.disconnect(); };
+    src.start();
   }catch(e){}
 }
 function fanfarria(n){
@@ -4056,7 +4077,9 @@ function fanfarria(n){
       const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i*.07;
       o.type = 'square'; o.frequency.value = 440 * Math.pow(2, nota/12);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, .09*AJ.vol*AJ.fx), t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .25);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .3);
+      o.connect(g); g.connect(ctx.destination);
+      o.onended = () => { o.onended = null; o.disconnect(); g.disconnect(); };
+      o.start(t); o.stop(t + .3);
     });
   }catch(e){}
 }
@@ -4423,6 +4446,7 @@ function ajustar(){
   const w = $('app').clientWidth, h = $('app').clientHeight;
   if (!w || !h) return;
   if (renderer.domElement.width !== Math.floor(w*calidad) || renderer.domElement.height !== Math.floor(h*calidad) || renderer.getPixelRatio() !== calidad){
+    anotarPrueba('cambio de buffer', {w,h,q:calidad,partida:E.jugando});
     renderer.setDrawingBufferSize(w, h, calidad); // un único cambio de backbuffer, no setPixelRatio seguido de setSize
   }
   camera.aspect = w / h;
@@ -4439,7 +4463,8 @@ function modoDirecto(si){
 const alternarDirecto = () => modoDirecto(!document.body.classList.contains('directo'));
 $('bDirecto').addEventListener('click', alternarDirecto);
 addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) alternarDirecto(); });
-addEventListener('resize', ajustar);
+let tAjusteVentana = 0;
+addEventListener('resize', () => { clearTimeout(tAjusteVentana); tAjusteVentana = setTimeout(ajustar, esIOS ? 250 : 60); });
 try{ modoDirecto(localStorage.getItem('autopista.directo') === '1'); }catch(e){ ajustar(); }
 // Solo para pruebas automáticas: estado interno del control táctil
 window.__tact = {get dedo(){ return dedo; }, get flags(){ return flags; }, get n(){ return nToques; }, set n(v){ nToques = v; }, set t(v){ tToque = v; }};
