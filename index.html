@@ -311,7 +311,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v34</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v35</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -365,7 +365,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v34 · 12/12 01:00</div>
+<div id="version">v35 · 12/12 02:13</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2312,7 +2312,7 @@ const LOGROS = [
   {id:'gana1',   txt:'Gana tu primera carrera online', f:s => s.gana >= 1,    m:500,  xp:500},
   {id:'gana10',  txt:'Gana 10 carreras online',   f:s => s.gana >= 10,        m:3000, xp:2500},
   {id:'coche2',  txt:'Compra tu primer coche',    f:s => s.coches >= 1,       m:300,  xp:300},
-  {id:'garaje',  txt:'Completa el garaje',        f:s => s.coches >= 5,       m:8000, xp:6000},
+  {id:'garaje',  txt:'Completa el garaje',        f:s => s.coches >= GARAJE.length - 2, m:8000, xp:6000},
   {id:'niv10',   txt:'Alcanza el nivel 10',       f:s => s.nivel >= 10,       m:800,  xp:0},
   {id:'niv25',   txt:'Alcanza el nivel 25',       f:s => s.nivel >= 25,       m:3500, xp:0},
   {id:'niv50',   txt:'Alcanza el nivel 50',       f:s => s.nivel >= 50,       m:15000, xp:0},
@@ -2323,6 +2323,26 @@ const PRO_POR_DEFECTO = () => ({v:1, xp:0, monedas:0, actual:'sedan', ultimoCoch
   logros:{}, mision:{dia:'', lista:[]}, recZona:[0,0,0,0]});
 let PRO = PRO_POR_DEFECTO();
 try{ const g = JSON.parse(localStorage.getItem('autopista.pro') || 'null'); if (g && g.v === 1) PRO = Object.assign(PRO_POR_DEFECTO(), g, {st:Object.assign(PRO_POR_DEFECTO().st, g.st || {})}); }catch(e){}
+// Un guardado antiguo, a medias o corrupto nunca debe impedir arrancar: se repara campo a campo y se descartan ids que ya no existen
+function sanearPro(P){
+  const D = PRO_POR_DEFECTO(), obj = v => v && typeof v === 'object' && !Array.isArray(v), n = (v, d = 0) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;
+  P.xp = Math.max(0, n(P.xp)); P.monedas = Math.max(0, n(P.monedas));
+  for (const k of ['pintura', 'llanta', 'neon', 'estilo', 'presets', 'logros']) if (!obj(P[k])) P[k] = {};
+  const st = obj(P.st) ? P.st : {}; P.st = {}; for (const k in D.st) P.st[k] = Math.max(0, n(st[k], D.st[k]));
+  const pos = obj(P.poseidos) ? P.poseidos : {}; P.poseidos = {};
+  for (const c of GARAJE) if (pos[c.id] !== undefined || c.id === 'moto' || c.id === 'sedan'){
+    const arr = Array.isArray(pos[c.id]) ? pos[c.id] : []; P.poseidos[c.id] = Array.from({length:8}, (_, i) => clamp(Math.round(n(arr[i])), 0, 5));
+  }
+  const dueno = id => !!P.poseidos[id], de = (id, moto) => { const c = GARAJE.find(x => x.id === id); return c && (c.tipo === 'moto') === moto && dueno(id); };
+  if (!de(P.ultimoCoche, false)) P.ultimoCoche = de(P.actual, false) ? P.actual : 'sedan';
+  if (!de(P.ultimaMoto, true)) P.ultimaMoto = de(P.actual, true) ? P.actual : 'moto';
+  if (!dueno(P.actual)) P.actual = P.ultimoCoche;
+  P.placa = typeof P.placa === 'string' && P.placa ? P.placa.slice(0, 12) : D.placa;
+  P.mision = obj(P.mision) ? P.mision : D.mision; if (typeof P.mision.dia !== 'string') P.mision.dia = ''; if (!Array.isArray(P.mision.lista)) P.mision.lista = [];
+  P.recZona = Array.from({length:4}, (_, i) => Math.max(0, n(Array.isArray(P.recZona) ? P.recZona[i] : 0)));
+  return P;
+}
+PRO = sanearPro(PRO);
 const guardarPro = () => { try{ localStorage.setItem('autopista.pro', JSON.stringify(PRO)); }catch(e){} if (typeof respaldar === 'function') respaldar(); };
 
 /* ----- Nivel y XP ----- */
@@ -2630,7 +2650,7 @@ function animarSusp(cuerpo, st, x, v, dt, t, activo){
   st.bob = suave(st.bob, (Math.sin(t*13.7) + .6*Math.sin(t*23.1 + 1.3))*.0045*rapido*q, 18, dt);
   cuerpo.rotation.set(st.pitch, st.yaw, st.roll); cuerpo.position.y = st.bob;
 }
-window.__P = {est:(id)=>est(id), reconstruir:()=>reconstruirExterior(), pintarGaraje:()=>pintarGaraje(), get PRO(){ return PRO; }, guardarPro, pintarCabecera, abrirGaraje, cerrarGaraje, aplicarStats, cerrarPartida, statsDe, darXp, monedas, chocar:(c)=>chocar(c)};
+window.__P = {get GARAJE(){ return GARAJE; }, est:(id)=>est(id), reconstruir:()=>reconstruirExterior(), pintarGaraje:()=>pintarGaraje(), get PRO(){ return PRO; }, guardarPro, pintarCabecera, abrirGaraje, cerrarGaraje, aplicarStats, cerrarPartida, statsDe, darXp, monedas, chocar:(c)=>chocar(c)};
 
 /* ----- Taller en pantalla: la escena se desplaza para ver el vehículo sobre el panel; arrastra para girarlo ----- */
 let giroTaller = 0, tallerAnt = false;
@@ -2753,7 +2773,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212010008';
+const BUILD_ID = '20261212021321';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3539,7 +3559,12 @@ window.__sonido = {audio:() => audio, MOT};
 /* ---------- Controles ---------- */
 const teclas = {}, dedo = {};
 let mando = null, antesLado = 0, antes = [], mandoBloqueado = false, stickCab = false;
-let nToques = 0, tToque = 0;   // dedos que la pantalla dice que hay ahora mismo
+let nToques = 0, tToque = 0;
+const ptDown = new Set();   // punteros que siguen apoyados según los eventos del navegador
+addEventListener('pointerdown', e => ptDown.add(e.pointerId), true);
+for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => ptDown.delete(e.pointerId), true);
+// Si el navegador suelta la "captura" del dedo sin que el dedo se haya levantado (avisos, banners, capas nuevas…), se vuelve a capturar en vez de soltar el mando
+const sigueApoyado = (el, e) => { if (!ptDown.has(e.pointerId)) return false; try{ el.setPointerCapture(e.pointerId); return true; }catch(x){ return false; } };   // dedos que la pantalla dice que hay ahora mismo
 let soltarTactil = () => {}, vigilarTactil = () => {};   // suelta volante y botones táctiles (se define abajo)
 const MAPA = {ArrowLeft:'izq',KeyA:'izq',ArrowRight:'der',KeyD:'der',ArrowUp:'gas',KeyW:'gas',ArrowDown:'freno',KeyS:'freno',Space:'turbo',ShiftLeft:'cab',ShiftRight:'cab',KeyE:'cab'};
 addEventListener('keydown', e => {
@@ -3559,7 +3584,7 @@ for (const b of document.querySelectorAll('#tactil button')){
   const k = b.dataset.k;
   const pon = v => { b.classList.toggle('on', v); if (k === 'turbo') dedo.turbo = v; else if (k === 'gas') dedo.gas = v; else if (k === 'freno') flags.btnFreno = v; else if (k === 'cab') flags.btnCab = v; sincronizar(); if (v) vibra(12); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pon(true); dedo.auto = true; document.body.classList.remove('conmando'); });
-  for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, () => pon(false));
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, e => { if (ev === 'lostpointercapture' && sigueApoyado(b, e)) return; pon(false); });
 }
 /* Caballito en el pedal: mantén ACELERAR y desliza el pulgar hacia arriba (analógico: más arriba = más alto) */
 {
@@ -3572,7 +3597,7 @@ for (const b of document.querySelectorAll('#tactil button')){
     g.style.setProperty('--sl', s.toFixed(3)); g.classList.toggle('sl', flags.pedalCab);
   });
   const fin = e => { if (e.pointerId !== id) return; id = null; flags.pedalCab = false; dedo.cabF = null; sincronizar(); g.classList.remove('sl', 'lift'); g.style.setProperty('--sl', 0); };
-  for (const ev of ['pointerup','pointercancel','lostpointercapture']) g.addEventListener(ev, fin);
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) g.addEventListener(ev, e => { if (ev === 'lostpointercapture' && e.pointerId === id && sigueApoyado(g, e)) return; fin(e); });
 }
 {
   const z = $('zGiro'), base = $('joyBase'), pun = $('joyDedo');
@@ -3591,14 +3616,18 @@ for (const b of document.querySelectorAll('#tactil button')){
   };
   let tDown = 0, tipo = '';
   // El último dedo manda: si un "dedo arriba" se perdió, el volante no se queda muerto esperando a un dedo que ya no existe
-  z.addEventListener('pointerdown', e => {
-    e.preventDefault(); id = e.pointerId; tDown = performance.now(); tipo = e.pointerType;
+  const agarrar = e => {
+    id = e.pointerId; tDown = performance.now(); tipo = e.pointerType;
     try{ z.setPointerCapture(id); }catch(x){}      // en iOS puede fallar si el dedo ya se levantó; antes cortaba aquí y dejaba el giro a tope
     x0 = e.clientX; y0 = e.clientY; z.classList.add('activo'); dedo.auto = true; document.body.classList.remove('conmando'); mover(x0, y0);
+  };
+  z.addEventListener('pointerdown', e => { e.preventDefault(); agarrar(e); });
+  z.addEventListener('pointermove', e => {
+    if (e.pointerId === id) mover(e.clientX, e.clientY);
+    else if (id === null && e.pointerType === 'touch' && ptDown.has(e.pointerId)) agarrar(e);   // el dedo sigue ahí aunque el mando se hubiera soltado (aviso, cambio de estado…): se vuelve a enganchar solo
   });
-  z.addEventListener('pointermove', e => { if (e.pointerId === id) mover(e.clientX, e.clientY); });
   const fin = e => { if (e.pointerId !== id) return; id = null; z.classList.remove('activo'); dedo.giroA = 0; flags.zonaFreno = flags.zonaCab = false; sincronizar(); };
-  for (const ev of ['pointerup','pointercancel','lostpointercapture']) z.addEventListener(ev, fin);
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) z.addEventListener(ev, e => { if (ev === 'lostpointercapture' && e.pointerId === id && sigueApoyado(z, e)) return; fin(e); });
   // Red de seguridad: si el navegador pierde el "dedo arriba" (llamada, gesto del sistema, panel que tapa, mando que conecta...), el volante no se queda clavado
   addEventListener('pointerdown', e => activos.add(e.pointerId), true);
   for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => { activos.delete(e.pointerId); if (id !== null && !activos.has(id)) fin({pointerId:id}); }, true);
@@ -3612,15 +3641,12 @@ for (const b of document.querySelectorAll('#tactil button')){
   let tParado = 0;
   vigilarTactil = (dt) => {
     const ahora = performance.now();
-    // 1) volante "agarrado" por un dedo táctil que la pantalla ya no registra
-    if (id !== null && tipo === 'touch' && nToques === 0 && ahora - tDown > 350 && ahora - tToque > 250) fin({pointerId:id});
-    // 2) giro/frenos sin dedo que los sostenga
+    // Nada tocando la pantalla (ni eventos de puntero ni de toque) pero el juego cree que hay algo pulsado: se suelta
+    if (!ptDown.size && !nToques && ahora - tToque > 200 && ahora - tDown > 200 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab || dedo.giroA)) soltarTactil();
+    // giro/frenos de zona sin dedo que los sostenga
     if (id === null && (dedo.giroA || flags.zonaFreno || flags.zonaCab)){ dedo.giroA = 0; flags.zonaFreno = flags.zonaCab = false; sincronizar(); }
-    // 3) sin pantalla de juego activa (pausa, menú, fin) durante un rato: todo suelto, para no arrastrar nada pegado a la siguiente carrera
-    tParado = E.jugando ? 0 : tParado + dt;
-    if (tParado > .6 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab)) soltarTactil();
   };
-  addEventListener('blur', () => soltarTactil());
+  addEventListener('blur', () => { if (!nToques && !ptDown.size) soltarTactil(); });
   addEventListener('pagehide', () => soltarTactil());
   document.addEventListener('visibilitychange', () => soltarTactil());
   for (const ev of ['touchstart','touchmove','touchend','touchcancel']) addEventListener(ev, e => { nToques = e.touches.length; tToque = performance.now(); if (!nToques && (ev === 'touchend' || ev === 'touchcancel')) soltarTactil(); }, {capture:true, passive:true});
@@ -3755,7 +3781,7 @@ window.__av = {avisar, anunciar};
 const CAMARAS = {moto:[{y:2.5, z:4.6, ay:1.15}, {y:3.8, z:7.5, ay:.9}, {y:1.75, z:1.5, ay:1.35}],
                  coche:[null, {y:2.8, z:6.8, ay:1.1}, {y:.95, z:-2.3, ay:.95}]};
 const TILE = LONG/60;
-let _cssIU = '', ultimo = performance.now(), camX = E.x, modoFP = false;
+let _caidaT0 = 0, _cssIU = '', ultimo = performance.now(), camX = E.x, modoFP = false;
 camera.position.set(E.x, 2.5, 4.6);
 
 function paso(dt, pad){
@@ -4043,6 +4069,8 @@ renderer.setAnimationLoop(ahora => {
       }
     }
   }
+  // La pantalla de fin nunca tarda más de ~2 s de reloj aunque el móvil vaya a pocos fps (antes dependía de los fotogramas y parecía colgado)
+  if (E.caida > 0){ if (!_caidaT0) _caidaT0 = ahora; else if (ahora - _caidaT0 > 2200) E.caida = Math.min(E.caida, .001); } else _caidaT0 = 0;
   let dt = real;
   if (E.jugando || E.caida > 0){
     if (E.lento > 0){ E.lento -= real; dt *= .35; }
