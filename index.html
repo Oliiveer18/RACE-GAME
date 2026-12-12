@@ -305,6 +305,16 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
 #onMarc .riv{border:1px solid #ffffff22;background:linear-gradient(180deg,#ffffff12,#ffffff05)}
 #onMarc .riv b{font-weight:300;font-size:30px;letter-spacing:.06em}
 #onMarc .riv em{font-size:10px;letter-spacing:.18em;font-weight:700;text-transform:uppercase;opacity:.75}
+#exBanco{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 206px);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;pointer-events:none}
+#exBanco>div{padding:8px 4px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff05);border:1px solid #ffffff2a;text-align:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;min-width:0}
+#exBanco small{display:block;font-size:8px;letter-spacing:.16em;font-weight:700;opacity:.6}
+#exBanco b{display:block;font-size:15px;font-weight:700;margin:3px 0 1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#exBanco em{display:block;font-style:normal;font-size:8px;letter-spacing:.1em;opacity:.5;font-weight:600;min-height:10px;white-space:nowrap}
+#exBanco>div.rec{border-color:#ffe08a;box-shadow:0 0 14px #ffc83a55}#exBanco>div.rec b{color:#ffe08a}
+#exNitroBar{position:absolute;left:14px;right:14px;bottom:8px;height:3px;border-radius:2px;background:#ffffff22;overflow:hidden}
+#exNitroBar #exNitroB{display:block;height:100%;width:100%;background:linear-gradient(90deg,#5db4ff,#cfeaff);border-radius:2px}
+#exCtl button{position:relative}
+@media (orientation:landscape){#exBanco{bottom:calc(env(safe-area-inset-bottom) + 160px);left:auto;right:14px;width:46vw}}
 #ranking{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,9,14,.94);overflow:auto}
 #ranking[hidden]{display:none}
 #ranking .caja{width:min(420px,100%)}
@@ -433,14 +443,15 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
   <div id="exFlash"></div><div class="exBarra arr"></div><div class="exBarra aba"></div>
   <div id="exTop"><button id="exCerrar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button><div id="exNom"></div><button id="exFoto" aria-label="Foto"><svg class="ic"><use href="#i-cam"/></svg></button></div>
   <div id="exAyuda">ARRASTRA PARA GIRAR &nbsp;·&nbsp; PELLIZCA PARA ACERCAR</div>
+  <div id="exBanco"><div id="exB1"></div><div id="exB2"></div><div id="exB3"></div><div id="exB4"></div></div>
   <div id="exMarc"><div id="exKmhB"><b id="exKmh">0</b><small>km/h</small></div><div id="exRpm"><i id="exRpmB"></i></div></div>
-  <div id="exCtl"><button id="exGas"><svg class="ic"><use href="#i-gauge"/></svg><span><b>ACELERAR</b><small>MANTENER</small></span></button><button id="exNitro"><svg class="ic"><use href="#i-flame"/></svg><span><b>NITRO</b><small>MANTENER</small></span></button></div>
+  <div id="exCtl"><button id="exGas"><svg class="ic"><use href="#i-gauge"/></svg><span><b>ACELERAR</b><small>MANTENER</small></span></button><button id="exNitro"><svg class="ic"><use href="#i-flame"/></svg><span><b>NITRO</b><small>MANTENER</small></span><i id="exNitroBar"><i id="exNitroB"></i></i></button></div>
 </div>
 <div id="mon">🪙 <b id="monN">0</b></div>
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v55</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v56</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -497,7 +508,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v55 · 12/12 21:40</div>
+<div id="version">v56 · 12/12 21:44</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -3151,7 +3162,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212214012';
+const BUILD_ID = '20261212214420';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -4223,7 +4234,7 @@ function pintarDiag(){ try{ const l = JSON.parse(localStorage.getItem('autopista
 $('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
 
 /* ---------- Exhibición: pantalla completa del garaje para lucir el vehículo, acelerarlo y probar el nitro ---------- */
-const EXH = {on:false, gas:0, nitro:false, kmh:0, rpm:0, shake:0, pops:0, tFoto:0};
+const EXH = {on:false, gas:0, nitro:false, nitroBtn:false, kmh:0, v:0, turbo:1, S:null, id:'', run:null, shake:0, pops:0};
 {
   const $x = id => document.getElementById(id), body = document.body;
   const llamas = (dt, esMoto) => {   // misma llama azul/naranja que en carrera, por el escape del vehículo
@@ -4241,7 +4252,8 @@ const EXH = {on:false, gas:0, nitro:false, kmh:0, rpm:0, shake:0, pops:0, tFoto:
   function abrir(){
     if (EXH.on) return;
     try{ activarSonido(); }catch(e){}
-    EXH.on = true; EXH.gas = 0; EXH.nitro = false; EXH.kmh = 0;
+    EXH.on = true; EXH.gas = 0; EXH.nitro = false; EXH.nitroBtn = false; EXH.kmh = 0; EXH.v = 0; EXH.turbo = 1; EXH.run = null;
+    EXH.id = idActivo(); EXH.S = statsDe(EXH.id); pintarBanco();
     body.classList.add('exh'); $x('exh').hidden = false;
     const c = GARAJE.find(x => x.id === idActivo());
     $x('exNom').innerHTML = '<b>' + (c ? c.nombre : '') + '</b><small>' + (c ? 'Clase ' + (CLASE_NOM[CLASE[c.id] || 1] || '') + ' · ' + (c.nota || '') : '') + '</small>';
@@ -4250,7 +4262,7 @@ const EXH = {on:false, gas:0, nitro:false, kmh:0, rpm:0, shake:0, pops:0, tFoto:
   }
   function cerrar(){
     if (!EXH.on) return;
-    EXH.on = false; EXH.gas = 0; EXH.nitro = false; EXH.kmh = 0;
+    EXH.on = false; EXH.gas = 0; EXH.nitro = false; EXH.nitroBtn = false; EXH.kmh = 0; EXH.v = 0; guardarCarrera();
     body.classList.remove('exh'); $x('exh').hidden = true; cam.zoomT = 1;
     for (const b of ['exGas', 'exNitro']) $x(b).classList.remove('on');
     try{ inclina.rotation.x = 0; cocheI.rotation.x = 0; cocheI.position.y = 0; inclina.position.y = 0; }catch(e){}
@@ -4264,7 +4276,7 @@ const EXH = {on:false, gas:0, nitro:false, kmh:0, rpm:0, shake:0, pops:0, tFoto:
     document.addEventListener('visibilitychange', () => poner(false));
   };
   mantener('exGas', v => { EXH.gas = v ? 1 : 0; if (!v && EXH.kmh > 90) EXH.pops = 3 + Math.floor(Math.random()*3); });
-  mantener('exNitro', v => { EXH.nitro = v; if (v) EXH.gas = Math.max(EXH.gas, 1); else if (!$x('exGas').classList.contains('on')) EXH.gas = 0; if (v){ try{ ruido(.6, 300, 3600, .17); }catch(e){} } });
+  mantener('exNitro', v => { EXH.nitroBtn = v; if (v) EXH.gas = Math.max(EXH.gas, 1); else if (!$x('exGas').classList.contains('on')) EXH.gas = 0; if (v && EXH.turbo > .02){ try{ ruido(.6, 300, 3600, .17); }catch(e){} } });
   $x('gExh').addEventListener('click', abrir);
   $x('exCerrar').addEventListener('click', cerrar);
   new MutationObserver(() => { if ($x('garaje').hidden) cerrar(); }).observe($x('garaje'), {attributes:true, attributeFilter:['hidden']});
@@ -4280,18 +4292,52 @@ const EXH = {on:false, gas:0, nitro:false, kmh:0, rpm:0, shake:0, pops:0, tFoto:
       }, 'image/png');
     }catch(e){}
   });
+  // Banco de pruebas: tiempos 0-100, 0-200, 400 m y velocidad máxima, con tu mejor marca por vehículo (para picarse con los amigos)
+  const claveBanco = () => 'autopista.banco.' + EXH.id;
+  const mejores = () => { try{ return JSON.parse(localStorage.getItem(claveBanco()) || '{}'); }catch(e){ return {}; } };
+  const seg = t => t == null ? '—' : t.toFixed(2);
+  function pintarBanco(){
+    const r = EXH.run || {}, m = mejores(), nueva = (k, menor) => r[k] != null && m[k] != null && (menor ? r[k] <= m[k] : r[k] >= m[k]);
+    const cel = (id, tit, val, mejor, rec) => { const el = $x(id); const h = '<small>' + tit + '</small><b>' + val + '</b><em>' + (mejor == null ? '' : 'MEJOR ' + mejor) + '</em>'; if (el._h !== h){ el._h = h; el.innerHTML = h; } el.classList.toggle('rec', !!rec); };
+    cel('exB1', '0–100 KM/H', r.t100 != null ? seg(r.t100) + ' s' : '—', m.t100 != null ? seg(m.t100) + ' s' : null, r.t100 != null && m.t100 === r.t100);
+    cel('exB2', '0–200 KM/H', r.t200 != null ? seg(r.t200) + ' s' : '—', m.t200 != null ? seg(m.t200) + ' s' : null, r.t200 != null && m.t200 === r.t200);
+    cel('exB3', '400 METROS', r.t400 != null ? seg(r.t400) + ' s' : '—', m.t400 != null ? seg(m.t400) + ' s' : null, r.t400 != null && m.t400 === r.t400);
+    cel('exB4', 'VEL. MÁXIMA', r.vmax ? Math.round(r.vmax) + ' km/h' : '—', m.vmax != null ? Math.round(m.vmax) + ' km/h' : null, r.vmax && m.vmax === Math.round(r.vmax));
+  }
+  function guardarCarrera(){
+    const r = EXH.run; if (!r || !r.fin) return; const m = mejores();
+    for (const k of ['t100', 't200', 't400']) if (r[k] != null && (m[k] == null || r[k] < m[k])) m[k] = +r[k].toFixed(2);
+    if (r.vmax && (m.vmax == null || r.vmax > m.vmax)) m.vmax = Math.round(r.vmax);
+    try{ localStorage.setItem(claveBanco(), JSON.stringify(m)); }catch(e){}
+  }
   // Cada fotograma: velocidad simulada, vibración del vehículo, ruedas, marcador y petardeos
   window.exhibicionFrame = (dt, esMoto) => {
     if (!EXH.on) return;
-    const objetivo = EXH.nitro ? 290 : EXH.gas ? 150 : 0;
-    EXH.kmh = suave(EXH.kmh, objetivo, objetivo > EXH.kmh ? (EXH.nitro ? 1.1 : .7) : 1.4, dt);
+    // Misma física que en carrera, con las estadísticas reales del vehículo (y sus mejoras)
+    const S = EXH.S || statsDe(idActivo()), gas = EXH.gas, quiere = EXH.nitroBtn && EXH.turbo > .02;
+    EXH.nitro = quiere;
+    const obj = quiere ? S.vmax*S.turboVel : gas*S.vmax;
+    if (EXH.v < obj) EXH.v = Math.min(obj, EXH.v + (quiere ? S.acel*1.3 : S.acel*(1 - EXH.v/(S.vmax*2))*Math.max(gas, .4))*dt);
+    else EXH.v = Math.max(obj, EXH.v - (gas < .02 ? 5 : 9)*dt);
+    EXH.turbo = clamp(EXH.turbo + (quiere ? -.28 : .025*S.turbo)*dt, 0, 1);
+    EXH.kmh = EXH.v*3.6;
+    // cronómetros: arrancan al acelerar desde parado
+    let r = EXH.run;
+    if (gas && EXH.kmh < 6 && (!r || r.fin)){ if (r && r.fin) guardarCarrera(); r = EXH.run = {t:0, d:0, t100:null, t200:null, t400:null, vmax:0, fin:false}; }
+    if (r && !r.fin){
+      r.t += dt; r.d += EXH.v*dt; r.vmax = Math.max(r.vmax, EXH.kmh);
+      if (r.t100 == null && EXH.kmh >= 100) r.t100 = r.t; if (r.t200 == null && EXH.kmh >= 200) r.t200 = r.t; if (r.t400 == null && r.d >= 402.3) r.t400 = r.t;
+      if (!gas && EXH.kmh < 3){ r.fin = true; guardarCarrera(); }
+      if (!(EXH.tPint = (EXH.tPint || 0) - dt) || EXH.tPint <= 0){ EXH.tPint = .1; pintarBanco(); }
+    }
+    $x('exNitroB').style.width = (EXH.turbo*100).toFixed(0) + '%';
     const k = clamp(EXH.kmh/150, 0, 1.6), cuerpo = esMoto ? inclina : cocheI;
     EXH.shake = suave(EXH.shake, (EXH.gas ? .35 + k*.5 : .08), 8, dt);
     cuerpo.rotation.x = -(EXH.gas ? .018 + (EXH.nitro ? .014 : 0) : 0) + (Math.random() - .5)*.004*EXH.shake;
     cuerpo.position.y = (Math.random() - .5)*.006*EXH.shake*(1 + k);
     if (esMoto) for (const r of ruedas) r.rotation.x -= EXH.kmh/3.6*dt/.35;
     $x('exKmh').textContent = Math.round(EXH.kmh);
-    const w = clamp(EXH.kmh/290*100, 0, 100); $x('exRpmB').style.width = w + '%'; $x('exRpmB').classList.toggle('nitro', EXH.nitro);
+    $x('exRpmB').style.width = (clamp(EXH.kmh/(S.vmax*S.turboVel*3.6)*100, 0, 100)) + '%'; $x('exRpmB').classList.toggle('nitro', EXH.nitro);
     if (EXH.pops > 0 && Math.random() < .35){ EXH.pops--; try{ estallar(E.x + (esMoto ? 0 : (Math.random() < .5 ? -.32 : .32)), .4, esMoto ? 1.1 : 2.3, 3, ['#ff9a3a', '#ffe9a8'], 3.5, .22, .25, 2); ruido(.05, 2200, 600, .06); }catch(e){} }
     camera.fov += 0;   // el golpe de campo de visión del nitro lo aplica efectosCarrera
   };
