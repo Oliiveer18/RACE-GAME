@@ -165,6 +165,7 @@ body.enmenu #tactil,body.enmenu #hud,body.enmenu #cabm,body.enmenu #combo{visibi
 #menu.pausa #bOnline{display:none}
 #online{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,8,5,.92);text-align:center;overflow:auto}
 #online[hidden],#rivalHud[hidden]{display:none}
+#online [hidden]{display:none!important}
 #rvPos{display:inline-block;font:900 20px 'Exo 2',system-ui;font-style:italic;margin-right:8px;padding:0 8px;border-radius:8px;background:#0007}
 #rvInfo{display:block;margin-top:3px;font-size:11px;font-weight:700;opacity:.9}
 #onVeh{display:flex;gap:8px;margin:6px 0}
@@ -313,7 +314,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v43</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v44</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -367,7 +368,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v43 · 12/12 20:37</div>
+<div id="version">v44 · 12/12 20:47</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2174,6 +2175,7 @@ function terminar(yo, abandono){
   if (NET.terminado) return;
   NET.terminado = true; NET.ganador = yo ? 'yo' : 'el';
   E.jugando = false; E.fin = false; E.caida = 0;
+  try{ soltarTactil(); }catch(e){}
   try{ vibrar(1, 1, 400); fanfarria(3); }catch(e){}
   const km = (E.dist/1000).toFixed(2), seg = NET.tYo || Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000);
   let premio = null, errFin = '';
@@ -2794,7 +2796,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212203744';
+const BUILD_ID = '20261212204729';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3699,7 +3701,7 @@ for (const b of document.querySelectorAll('#tactil button')){
   vigilarTactil = (dt) => {
     const ahora = performance.now();
     // Con un menú delante (fin de partida, pausa…) el volante y los botones se sueltan siempre, y nada queda capturando toques
-    if ((!document.getElementById('menu').hidden || E.vistaMenu) && (id !== null || _capt.size || dedo.giroA || dedo.turbo || dedo.gas)) soltarTactil();
+    if ((!document.getElementById('menu').hidden || E.vistaMenu || !document.getElementById('online').hidden) && (id !== null || _capt.size || dedo.giroA || dedo.turbo || dedo.gas)) soltarTactil();
     if (!ptDown.size && _capt.size) liberarCapturas();
     // Nada tocando la pantalla (ni eventos de puntero ni de toque) pero el juego cree que hay algo pulsado: se suelta
     if (!ptDown.size && !nToques && ahora - tToque > 200 && ahora - tDown > 200 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab || dedo.giroA)) soltarTactil();
