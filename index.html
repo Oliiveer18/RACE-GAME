@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v30</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v31</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v30 · 12/12 00:38</div>
+<div id="version">v31 · 12/12 00:40</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2699,7 +2699,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212003805';
+const BUILD_ID = '20261212004041';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3744,6 +3744,13 @@ function paso(dt, pad){
   if (Math.abs(E.x) > tope){
     const lado = Math.sign(E.x);
     E.x = lado*tope;
+    // Chocar con la valla es un choque de verdad: golpe seco o rozarla más de .3 s (el escudo lo absorbe, como con un coche)
+    E.railT = (E.railT || 0) + dt;
+    if (!(E.inv > 0) && E.v > 8 && (E.vx*lado > 1 || E.railT > .3)){
+      chispa(E.x + lado*.35); chispa(E.x + lado*.35); chispa(E.x + lado*.35);
+      if (chocar({x:lado*(RAIL + 2), v:E.v*.3}) !== false){ E.railT = 0; E.vx = 0; E.causa = 'valla'; }
+    }
+    if (!E.fin){
     if (E.vx*lado > 2){ E.golpe = 1; vibrar(1, .6, 220); }
     E.combo = 0;
     if (E.cab > 0) perderCaballito();
@@ -3751,7 +3758,8 @@ function paso(dt, pad){
     E.v = Math.max(14, E.v - 18*dt);
     chispa(E.x + lado*.35); chispa(E.x + lado*.35);
     E.golpe = Math.max(E.golpe, .35);
-  }
+    }
+  } else E.railT = 0;
 
   E.dist += E.v*dt;
   E.puntos += E.v*dt*.5*(E.nivel === 3 ? 2 : 1);
