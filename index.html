@@ -530,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v58 · 12/12 21:57</div>
+<div id="version">v58 · 12/12 22:05</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -3255,7 +3255,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212215747';
+const BUILD_ID = '20261212220553';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -4323,7 +4323,7 @@ window.__tact = {get dedo(){ return dedo; }, get flags(){ return flags; }, get n
 window.__av = {avisar, anunciar};
 
 // Diagnóstico visible en Ajustes
-function pintarDiag(){ try{ const l = JSON.parse(localStorage.getItem('autopista.diag') || '[]'); $('dgLog').textContent = l.join('\n'); $('dgEst').textContent = l.length ? l.length + ' avisos' : 'sin incidencias'; }catch(e){} }
+function pintarDiag(){ try{ const l = JSON.parse(localStorage.getItem('autopista.diag') || '[]'); let uc = ''; try{ uc = localStorage.getItem('autopista.ultimaCaida') || ''; }catch(x){} $('dgLog').textContent = (uc ? 'ÚLTIMA CAÍDA ONLINE: ' + uc + '\n' : '') + l.join('\n'); $('dgEst').textContent = l.length ? l.length + ' avisos' : 'sin incidencias'; }catch(e){} }
 $('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
 
 /* ---------- Exhibición: pantalla completa del garaje para lucir el vehículo, acelerarlo y probar el nitro ---------- */
