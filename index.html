@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Autopista">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Autopista al Límite</title>
 <meta name="claude:search" content="Juego 3D de conducción en autopista con estética low-poly entre bruma, asfalto mojado y luces rojas. Se elige entre moto (con caballitos) y coche en primera persona con cuadro de relojes y retrovisor. Para móvil, teclado y mando PlayStation 5, con modo vertical para directos. Cuatro escenarios: ciudad al atardecer, túnel, puente sobre la bahía y tormenta. Hay que esquivar coches y camiones; adelantar rozándolos da puntos, combo y turbo.">
@@ -297,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v23</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v24</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -351,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v23 · 11/12 20:56</div>
+<div id="version">v24 · 12/12 00:14</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -442,7 +443,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
 
 <style>
 #fxRayas,#fxVineta,#fxFlare{position:fixed;inset:0;pointer-events:none}
-#fxRayas{z-index:1;opacity:0;mix-blend-mode:screen;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 4.2deg,rgba(255,255,255,.55) 4.4deg 4.7deg,rgba(255,255,255,0) 4.9deg 9deg);-webkit-mask-image:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 82%);mask-image:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 82%);will-change:transform,opacity}
+#fxRayas{z-index:1;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 4.2deg,rgba(255,255,255,.55) 4.4deg 4.7deg,rgba(255,255,255,0) 4.9deg 9deg);-webkit-mask-image:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 82%);mask-image:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 82%);will-change:transform,opacity}
 #fxVineta{z-index:1;opacity:0;background:radial-gradient(ellipse at 50% 52%,transparent 52%,rgba(0,0,0,.75) 130%);transition:box-shadow .2s}
 #fxVineta.turbo{box-shadow:inset 0 0 110px 10px rgba(40,140,255,.55)}
 #fxFlare{z-index:1;opacity:0;mix-blend-mode:screen;overflow:hidden}
@@ -2569,6 +2570,22 @@ function iniciarGuardado(){
 }
 iniciarGuardado();
 
+/* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
+const BUILD_ID = '20261212001409';
+(async () => {
+  try{
+    if (location.protocol === 'file:') return;
+    const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return;
+    const j = await r.json(); if (!j.b || j.b === BUILD_ID) return;
+    let ya = ''; try{ ya = sessionStorage.getItem('autopista.upd') || ''; }catch(e){}
+    if (ya === j.b) return;                                   // evita bucles
+    try{ sessionStorage.setItem('autopista.upd', j.b); }catch(e){}
+    try{ if (window.caches) for (const k of await caches.keys()) await caches.delete(k); }catch(e){}
+    try{ const rg = await navigator.serviceWorker?.getRegistrations?.(); if (rg) for (const x of rg) await x.unregister(); }catch(e){}
+    location.replace(location.pathname + '?v=' + j.b);
+  }catch(e){}
+})();
+
 /* ---------- Taller: rendimiento, aspecto, neones, faros, presets ---------- */
 const PIEZAS = [
   {id:'motor',  nombre:'Motor',        desc:'+2 % vel. máx. · +5 % aceleración', base:500, nom:['Original','Stage 1','Stage 2','Stage 3','Stage 4','Stage 5']},
@@ -3283,6 +3300,7 @@ function motor(gas){
   const ctx = audio.ctx, t = ctx.currentTime;
   if (!audio.mot) audio.mot = crearMotores(ctx);
   const M = audio.mot, car = E.vehiculo === 'coche', P = car ? GEAR.coche : GEAR.moto, kmh = E.v*3.6;
+  if (_tMot && performance.now() - _tMot < 30) return;   // el audio se actualiza a ~30 Hz: se oye igual y gasta la mitad
   const ahora = performance.now(), dt = Math.min(.1, Math.max(.005, (ahora - (_tMot || ahora))/1000)); _tMot = ahora;
   const activo = !silencio && E.jugando && !E.vistaMenu;
   M.bus.gain.setTargetAtTime(activo ? .17*AJ.vol*AJ.motor : 0, t, .06);
@@ -3744,12 +3762,10 @@ function dibujar(dt, s, real){
     if (p.vida <= 0) p.m.visible = false;
   }
   E.destello = Math.max(0, E.destello - real*(E.destello > .8 ? 2 : 2.8));
-  $('destello').style.opacity = E.destello;
+  { const d = Math.round(E.destello*100)/100; if (d !== _dDest){ _dDest = d; $('destello').style.opacity = d; } }
 
   // Marcadores
-  $('kmh').textContent = Math.round(E.v*3.6);
-  $('dist').textContent = (d/1000).toFixed(2) + ' km';
-  $('puntos').textContent = num.format(Math.floor(E.puntos));
+  setT('kmh', Math.round(E.v*3.6)); setT('dist', (d/1000).toFixed(2) + ' km'); setT('puntos', num.format(Math.floor(E.puntos)));
   mirarRecord();
   const hayCombo = !E.fin && E.combo > 1;
   $('combo').classList.toggle('ver', hayCombo);
@@ -3782,16 +3798,33 @@ function dibujar(dt, s, real){
 reiniciar();
 actualizarEntorno();
 let s = {gas:0, turbo:false, f:.2};
-let cuadros = 0, reloj = 0;
+const _tc = {}; let _dDest = -1;
+function setT(id, v){ if (_tc[id] !== v){ _tc[id] = v; $(id).textContent = v; } }
+let cuadros = 0, reloj = 0, resEstable = 0, resUltSubida = -1e9, resLimite = 9;
+{ // Precompila todos los shaders de golpe (también los de objetos ocultos: lluvia, faros, llamas…) para que no haya tirones al aparecer por primera vez
+  const ocultos = []; scene.traverse(o => { if (!o.visible) ocultos.push(o); });
+  for (const o of ocultos) o.visible = true;
+  try{ renderer.compile(scene, camera); }catch(e){}
+  for (const o of ocultos) o.visible = false;
+}
 renderer.setAnimationLoop(ahora => {
   const real = clamp((ahora - ultimo)/1000, 0, .05);
   // Si el móvil no llega (por ejemplo, mientras emite), baja un poco la resolución
   const bruto = (ahora - ultimo)/1000; ultimo = ahora;
   if (E.jugando && bruto < .25){
     cuadros++; reloj += bruto;
-    if (reloj > 3){
-      if (cuadros/reloj < 45 && calidad > 1 && !AJ.cal){ calidad = Math.max(1, calidad - .25); renderer.setPixelRatio(calidad); ajustar(); }
+    if (reloj > 2){
+      // Resolución dinámica: baja en cuanto no llega a 60 y vuelve a subir sola cuando hay margen (nunca pierde calidad de forma permanente)
+      const fps = cuadros/reloj, techo = Math.min(devicePixelRatio, 1.75);
       cuadros = 0; reloj = 0;
+      if (!AJ.cal){
+        if (fps < 54 && calidad > 1){
+          if (ahora - resUltSubida < 12000) resLimite = Math.max(1, calidad - .125);   // si al subir volvió a ir mal, ese nivel era demasiado
+          calidad = Math.max(1, calidad - .125); renderer.setPixelRatio(calidad); ajustar(); resEstable = 0;
+        } else if (fps > 58.5 && calidad < Math.min(techo, resLimite) - .01){
+          if (++resEstable >= 3){ calidad = Math.min(techo, resLimite, calidad + .125); renderer.setPixelRatio(calidad); ajustar(); resEstable = 0; resUltSubida = ahora; }
+        } else resEstable = 0;
+      }
     }
   }
   let dt = real;
@@ -3817,7 +3850,7 @@ renderer.setAnimationLoop(ahora => {
   dibujar(dt, s, real);
   motor(s.gas);
 });
-window.__juego = E; window.__coches = coches; window.__r = renderer;
+window.__juego = E; window.__coches = coches; window.__r = renderer; window.__scene = scene;
 
 </script>
 </body>
