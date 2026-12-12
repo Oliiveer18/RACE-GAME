@@ -1079,7 +1079,7 @@ lluvia.datos.forEach(d => { d.x = (azar()-.5)*34; d.y = azar()*12; d.z = -azar()
 const horizonte = new THREE.Group(); scene.add(horizonte);
 
 // Libera la memoria de vídeo de un modelo que ya no se usa (el iPhone cierra la página si se acumula)
-function liberar(g){ if (!g) return; const compartidas = new Set(); scene.traverse(o => { if (o.geometry) compartidas.add(o.geometry); }); g.traverse(o => { if (o.geometry && !compartidas.has(o.geometry)){ try{ o.geometry.dispose(); }catch(e){} } if (o.material && o.material.userData.privado){ if (o.material.map && o.material.userData.mapaPrivado) o.material.map.dispose(); o.material.dispose(); } }); }
+function liberar(g){ if (!g) return; const compartidas = new Set(); scene.traverse(o => { if (o.geometry) compartidas.add(o.geometry); }); for (const f of Object.values(formas)) for (const geo of [f.solido, f.luz, f.brillo]) compartidas.add(geo); g.traverse(o => { if (o.geometry && !compartidas.has(o.geometry)){ try{ o.geometry.dispose(); }catch(e){} } if (o.material && o.material.userData.privado){ if (o.material.map && o.material.userData.mapaPrivado) o.material.map.dispose(); o.material.dispose(); } }); }
 
 /* ---------- Moto y piloto (low-poly, materiales mates) ---------- */
 const moto = new THREE.Group(), inclina = new THREE.Group();
@@ -1185,7 +1185,7 @@ let ESC_MOTO = [[.2, .46, .9]];
 function aplicarEscapeMoto(es, tam = 1){
   if (escMoto && escMoto.parent){ escMoto.parent.remove(escMoto); liberar(escMoto); }
   escMoto = new THREE.Group(); inclina.add(escMoto); ESC_MOTO = posEscapeMoto(es, tam);
-  const mat = (c, m = .85, r = .3) => new THREE.MeshStandardMaterial({color:c, metalness:m, roughness:r});
+  const mat = (c, m = .85, r = .3) => { const mat = new THREE.MeshStandardMaterial({color:c, metalness:m, roughness:r}); mat.userData.privado = true; return mat; };
   const cr = M.metal, neg = mat(0x0a0a0c, .3, .6), tit = mat(0xc9a24a, .9, .25), azul = mat(0x4a63d8, .8, .3), t = tam;
   const tubo = (r1, r2, len, m, x, y, z, rx, padre = escMoto) => pieza(new THREE.CylinderGeometry(r1*t, r2*t, len, 10), m, x, y, z, rx, padre);
   if (es === 'cor'){ tubo(.075, .075, .3, cr, .2, .44, .72, Math.PI/2 - .08); tubo(.055, .055, .02, neg, .2, .44, .875, Math.PI/2 - .08); }
@@ -1804,7 +1804,7 @@ let ultimoEspejo = -Infinity;
 function dibujarEspejo(camX){
   if (!(cabina.visible || cm.visible)){ ultimoEspejo = -Infinity; return; }
   const ahora = performance.now();
-  if (ahora - ultimoEspejo < (calidad <= 1.25 ? 83 : 50)) return;
+  if (ahora - ultimoEspejo < (calidad <= 1.25 ? 66 : 50)) return;
   ultimoEspejo = ahora;
   espejoCam.position.set(camX, 1.3, .2);
   espejoCam.lookAt(camX - uCurva.value*0, 1.1, 40);
@@ -3373,6 +3373,7 @@ function crearNeon(w, l, color, modo){
   if (!esM) for (const s of [-1, 1]) for (const zz of [-l*.31, l*.31]){ const r = new THREE.Mesh(new THREE.TorusGeometry(.43, .022, 6, 30).rotateY(Math.PI/2), matR); r.position.set(s*(w + .02), .34, zz); r.frustumCulled = false; g.add(r); }
   const pos = tira.geometry.attributes.position, u = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) u[i] = Math.atan2(pos.getX(i)/(w*.96), pos.getZ(i)/(l*.46))/(Math.PI*2) + .5;
+  for (const mat of [matP, matT, matH, matR]) mat.userData.privado = true;
   neones.push({g, mats:[matP, matT, matH, matR], pools:[pool, pool2], base:new THREE.Color(color), modo:modo || 'fijo', col:tira.geometry.attributes.color, u, degr:false});
   return g;
 }
@@ -4362,7 +4363,7 @@ $('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
   try{
     const ant = JSON.parse(localStorage.getItem(K) || 'null');
     if (ant && ant.e !== 'cerrado' && ant.e !== 'menú' && Date.now() - ant.t < 600000){
-      const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada';
+      const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada' + (ant.geo == null ? '' : ' · G:' + ant.geo + ' T:' + ant.tex + ' DPR:' + ant.q + ' D:' + ant.calls);
       dgLog(msg); localStorage.setItem('autopista.ultimaCaida', msg);
     }
   }catch(e){}
@@ -4784,7 +4785,7 @@ renderer.setAnimationLoop(ahora => {
   const real = clamp((ahora - ultimo)/1000, 0, .05);
   // Si el móvil no llega (por ejemplo, mientras emite), baja un poco la resolución
   const bruto = (ahora - ultimo)/1000; ultimo = ahora;
-  if (document.hidden){ cuadros = 0; reloj = 0; return; }
+  if (document.hidden && !NET.carrera){ cuadros = 0; reloj = 0; return; }
   if (E.jugando && bruto > 0 && bruto < 1){
     cuadros++; reloj += bruto;
     if (reloj > 2){
