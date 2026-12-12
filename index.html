@@ -536,7 +536,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v73 · online</div>
+<div id="version">v74 · estabilidad</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -694,7 +694,7 @@ body.coche #tGas .cabS{display:none}
 <script>
 (() => {
   const modo = new URLSearchParams(location.search).get('diag');
-  if (modo !== 'audio-off' && modo !== 'control') return;
+  if (!['audio-off','control','rayas-off'].includes(modo)) return;
   const clave = 'autopista.pruebaEstabilidad';
   const inicio = Date.now(), sesion = inicio.toString(36) + Math.random().toString(36).slice(2,7);
   const anotar = (fase, datos = {}) => {
@@ -1126,7 +1126,7 @@ lluvia.datos.forEach(d => { d.x = (azar()-.5)*34; d.y = azar()*12; d.z = -azar()
 const horizonte = new THREE.Group(); scene.add(horizonte);
 
 // Libera la memoria de vídeo de un modelo que ya no se usa (el iPhone cierra la página si se acumula)
-function liberar(g){ if (!g) return; const compartidas = new Set(); scene.traverse(o => { if (o.geometry) compartidas.add(o.geometry); }); for (const f of Object.values(formas)) for (const geo of [f.solido, f.luz, f.brillo]) compartidas.add(geo); g.traverse(o => { if (o.geometry && !compartidas.has(o.geometry)){ try{ o.geometry.dispose(); }catch(e){} } if (o.material && o.material.userData.privado){ if (o.material.map && o.material.userData.mapaPrivado) o.material.map.dispose(); o.material.dispose(); } }); }
+function liberar(g){ if (!g) return; const compartidas = new Set(); scene.traverse(o => { if (o.geometry) compartidas.add(o.geometry); }); for (const f of Object.values(formas)) for (const geo of [f.solido, f.luz, f.brillo]) compartidas.add(geo); g.traverse(o => { if (o.geometry && !o.isSprite && !compartidas.has(o.geometry)){ try{ o.geometry.dispose(); }catch(e){} } if (o.material && o.material.userData.privado){ if (o.material.map && o.material.userData.mapaPrivado) o.material.map.dispose(); o.material.dispose(); } }); }
 
 /* ---------- Moto y piloto (low-poly, materiales mates) ---------- */
 const moto = new THREE.Group(), inclina = new THREE.Group();
@@ -3364,7 +3364,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
-const BUILD_ID = '20261212232200';
+const BUILD_ID = '20261212232600';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3871,7 +3871,7 @@ function prepararRayasIOS(){
     const m = g.createRadialGradient(0,0,.34,0,0,.82);
     m.addColorStop(0,'rgba(0,0,0,0)'); m.addColorStop(1,'rgba(0,0,0,1)');
     g.fillStyle = m; g.fillRect(-2,-2,4,4); g.restore();
-    fxEl.rayas.style.backgroundImage = 'url("' + cv.toDataURL('image/png') + '")';
+    // Una sola copia: en iOS la textura nunca se entrega al compositor CSS.
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
@@ -3880,6 +3880,8 @@ function prepararRayasIOS(){
     const mat = new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthTest:false,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat); mesh.frustumCulled=false; sc.add(mesh);
     rayasGPU = {sc,cam,mat,mesh};
+    // Subida y compilación antes de la carrera, sin dibujar un framebuffer adicional.
+    renderer.initTexture(tex); renderer.compile(sc,cam);
   } catch(e){ anotarPrueba('textura de velocidad no disponible'); }
 }
 prepararRayasIOS();
@@ -3915,8 +3917,9 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   FX.rot += dt*(30 + vel*80);
   const opRayas = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
   if (fxEl.rayas.style.opacity !== opRayas) fxEl.rayas.style.opacity = opRayas;
-  const usarGPU = esIOS && !!rayasGPU && NET.carrera;
-  if (esIOS){ const vis=+opRayas>0&&!usarGPU?'visible':'hidden'; if(fxEl.rayas.style.visibility!==vis) fxEl.rayas.style.visibility=vis; }
+  const desactivarRayas = pruebaEstabilidad?.modo === 'rayas-off';
+  const usarGPU = esIOS && !!rayasGPU && !desactivarRayas;
+  if (esIOS || desactivarRayas){ const vis='hidden'; if(fxEl.rayas.style.visibility!==vis) fxEl.rayas.style.visibility=vis; }
   if (rayasGPU) {
     rayasGPU.mat.opacity=usarGPU?+opRayas:0;
     if (usarGPU && +opRayas>0){
@@ -3925,7 +3928,7 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
       rayasGPU.mesh.scale.set(a*k,k,1); rayasGPU.mesh.rotation.z=-(FX.rot%360)*Math.PI/180;
     }
   }
-  if (!usarGPU && +opRayas > 0) fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
+  if (!esIOS && !desactivarRayas && +opRayas > 0) fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
   fxEl.vineta.style.opacity = (juega || EXH.on ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
   fxEl.vineta.classList.toggle('turbo', FX.fov > .15);
   // 2. Faros: haz sobre el asfalto (más fuerte en túnel y tormenta)
@@ -4454,7 +4457,7 @@ function jugar(){
   if (E.fin){ if (E.caida > 0) return; reiniciar(); }
   if (!E.pausa && !E.jugando){ fpsN=0; fpsI=0; }
   E.jugando = true; E.vistaMenu = false; E.pausa = false; E.pausaAuto = false; $('menu').hidden = true;
-  registrarCarga('partida');
+  registrarCarga(NET.carrera ? 'carrera online' : 'partida');
   if (pruebaEstabilidad){
     anotarPrueba('JUGAR', {vehiculo:E.vehiculo, audio:!!audio});
     if (tPruebaCarrera !== null) clearInterval(tPruebaCarrera);
@@ -4581,11 +4584,12 @@ let registrarCarga = () => {}, tPruebaCarrera = null;
       const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada' + (ant.geo == null ? '' : ' · G:' + ant.geo + ' T:' + ant.tex + ' DPR:' + ant.q + ' D:' + ant.calls);
       dgLog(msg); localStorage.setItem('autopista.ultimaCaida', msg);
       if (ant.kmh != null) dgLog('Última muestra: ' + ant.kmh + ' km/h · ' + ant.met + ' m · cámara ' + ant.cam + ' · rayas ' + ant.rayas + ' · versión ' + (ant.b || '?'));
+      if (ant.tri != null) dgLog('Render: '+ant.tri+' triángulos · '+ant.formas+' formas · rayas GPU '+!!ant.rayasGPU+' · modo '+ant.modo);
       if (ant.rol) dgLog('Online: ' + ant.rol + ' · ' + (ant.via || '?') + ' · rayas GPU ' + !!ant.rayasGPU + ' · cola ' + (ant.cola || 0));
     }
   }catch(e){}
   if (typeof renderer !== 'undefined') renderer.domElement.addEventListener('webglcontextlost', () => dgLog('WEBGL: contexto gráfico perdido'));
-  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls,kmh:Math.round(E.v*3.6),met:Math.round(E.dist),cam:E.camara,rayas:fxEl.rayas.style.opacity,rol:NET.rol,via:NET.via,rayasGPU:!!(rayasGPU&&rayasGPU.mat.opacity>0),cola:NET.rapido?.bufferedAmount||0})); }catch(x){} };
+  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls,kmh:Math.round(E.v*3.6),met:Math.round(E.dist),cam:E.camara,rayas:fxEl.rayas.style.opacity,rol:NET.rol,via:NET.via,rayasGPU:!!(rayasGPU&&rayasGPU.mat.opacity>0),tri:renderer.info.render.triangles,formas:Object.keys(formas).length,modo:pruebaEstabilidad?.modo||'normal',cola:NET.rapido?.bufferedAmount||0})); }catch(x){} };
   registrarCarga = latido;
   setInterval(() => latido(), 1500); latido();
   addEventListener('pagehide', () => latido('cerrado'));
@@ -4984,7 +4988,7 @@ function dibujar(dt, s, real){
   const ee = est(idActivo());
   if (ee.fl && E.jugando && !E.fin && (E.turboOn || E.popFlama)) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .12 + .14*(E.potEsc || .3), .2 + .16*(E.potEsc || .3), 0);
   E.popFlama = false;
-  if (rayasGPU && rayasGPU.mat.opacity>0 && NET.carrera){
+  if (rayasGPU && rayasGPU.mat.opacity>0){
     const ac=renderer.autoClear, ar=renderer.info.autoReset;
     try{ renderer.info.autoReset=false; renderer.info.reset(); renderer.render(scene,camera); renderer.autoClear=false; renderer.render(rayasGPU.sc,rayasGPU.cam); }
     finally{ renderer.autoClear=ac; renderer.info.autoReset=ar; }
