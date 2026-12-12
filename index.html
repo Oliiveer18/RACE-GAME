@@ -311,7 +311,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v35</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v36</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -365,7 +365,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v35 · 12/12 02:13</div>
+<div id="version">v36 · 12/12 02:17</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1243,7 +1243,7 @@ function aparecer(z, ref = E.dist){
   if (coches.some(c => (c.carril === carril || c.destino === carril) && Math.abs(c.s - s) < 26 + c.l/2)) return;
   const t = llegada(z, VC[carril]);
   const cerca = (sw) => { const b = new Set(coches.filter(c => Math.abs(llegada(ref - c.s, c.base) - t) < sw).map(c => c.carril)); b.add(carril); return b.size; };
-  if (cerca(.8) <= 2 && cerca(2.0) <= 3) crearCoche(carril, E.dist - s);   // siempre queda un carril libre, y dos si los coches llegan casi a la vez
+  if (cerca(.8) <= 2 && cerca(2.0) <= (E.dist < 2200 ? 2 : 3)) crearCoche(carril, E.dist - s);   // siempre queda un carril libre, y dos si los coches llegan casi a la vez
 }
 function limpiarTrafico(){
   for (const c of coches){ scene.remove(c.m); c.luces.forEach(i => i.geometry.dispose()); }
@@ -1278,15 +1278,15 @@ function moverContrarios(dt, activo){
 function limpiarContrarios(){ for (const c of contrarios) scene.remove(c.m); contrarios.length = 0; proxContrario = 30; }
 
 function moverTrafico(dt, jugando){
-  const dificultad = clamp(E.dist/4000, 0, 1);
+  const dificultad = clamp(E.dist/5500, 0, 1);   // sube más despacio: los primeros km son más tranquilos
   const remoto = NET.rol === 'invitado';   // el invitado no inventa tráfico: lo recibe del anfitrión
   if (jugando && !remoto){
     proximo -= Math.max(E.v - 20, 8)*dt;   // la separación cuenta metros de aproximación, no de recorrido
-    if (proximo <= 0){ aparecer(-distAparicion() - Math.random()*30); proximo = lerp(26, 20, dificultad) + Math.random()*14; }
+    if (proximo <= 0){ aparecer(-distAparicion() - Math.random()*30); proximo = lerp(31, 21, dificultad) + Math.random()*14; }
   }
   if (NET.rol === 'anfitrion' && NET.rival.activo && NET.carrera){
     proximoRival -= Math.max(NET.rival.v - 20, 8)*dt;
-    if (proximoRival <= 0){ aparecer(-distAparicion() - Math.random()*30, NET.rival.s); proximoRival = lerp(26, 20, dificultad) + Math.random()*14; }
+    if (proximoRival <= 0){ aparecer(-distAparicion() - Math.random()*30, NET.rival.s); proximoRival = lerp(31, 21, dificultad) + Math.random()*14; }
   }
   for (let i = coches.length-1; i >= 0; i--){
     const c = coches[i];
@@ -1307,15 +1307,16 @@ function moverTrafico(dt, jugando){
     c.m.position.set(c.x, 0, c.z);
 
     if (jugando){
-      const dx = Math.abs(c.x - E.x), largo = c.l/2 + (E.vehiculo === 'coche' ? 2.1 : 1);
+      const dx = Math.abs(c.x - E.x), largo = c.l/2 + (E.vehiculo === 'coche' ? 1.9 : .85);
       if (Math.abs(c.z) < largo){
-        if (dx < c.w*.86 + E.hit && !(E.inv > 0)){ if (chocar(c) !== false) return; }   // la caja de choque es algo más estrecha que el dibujo: así cabes entre dos coches
+        if (dx < c.w*.8 + E.hit && !(E.inv > 0)){ if (chocar(c) !== false) return; }   // la caja de choque es algo más estrecha que el dibujo: así cabes entre dos coches
         c.hueco = Math.max(0, Math.min(c.hueco, dx - c.w - (E.vehiculo === 'coche' ? .85 : .36)));
       }
       if (!c.pasado && c.z > largo){ c.pasado = true; adelantado(c); }
     }
     if (remoto) continue;
-    const lejos = NET.rol ? (c.s < Math.min(E.dist, NET.rival.activo ? NET.rival.s : 1e9) - 130 || c.s > Math.max(E.dist, NET.rival.activo ? NET.rival.s : 0) + 420) : (c.z > 130 || c.z < -380);
+    const maxLej = distAparicion() + 110;   // el límite de borrado siempre queda más allá de donde nacen
+    const lejos = NET.rol ? (c.s < Math.min(E.dist, NET.rival.activo ? NET.rival.s : 1e9) - 130 || c.s > Math.max(E.dist, NET.rival.activo ? NET.rival.s : 0) + maxLej) : (c.z > 130 || c.z < -maxLej);
     if (lejos) quitarCoche(i);
   }
 }
@@ -2773,7 +2774,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212021321';
+const BUILD_ID = '20261212021735';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3829,7 +3830,7 @@ function paso(dt, pad){
     E.x = lado*tope;
     // Chocar con la valla es un choque de verdad: cualquier golpe o rozarla más de .1 s (el escudo lo absorbe, como con un coche)
     E.railT = (E.railT || 0) + dt;
-    if (!(E.inv > 0) && E.v > 8 && (E.vx*lado > .5 || E.railT > .1)){
+    if (!(E.inv > 0) && E.v > 8 && (E.vx*lado > .8 || E.railT > .16)){
       chispa(E.x + lado*.35); chispa(E.x + lado*.35); chispa(E.x + lado*.35);
       if (chocar({x:lado*(RAIL + 2), v:E.v*.3}) !== false){ E.railT = 0; E.vx = 0; E.causa = 'valla'; }
     }
