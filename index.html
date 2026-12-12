@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v26</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v27</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v26 · 12/12 00:22</div>
+<div id="version">v27 · 12/12 00:29</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1806,15 +1806,18 @@ const leer = (b) => { try{ return JSON.parse(b.toString()); }catch(e){ return nu
 // Anfitrión: busca un broker que responda y escucha ahí a quien llame
 async function abrirRelayAnfitrion(){
   try{ await cargarMqtt(); }catch(e){ return null; }
-  for (let i = 0; i < BROKERS.length; i++){
-    const cli = await new Promise(res => {
-      const c = window.mqtt.connect(BROKERS[i], {connectTimeout:5000, reconnectPeriod:2000, clientId:'al' + Math.random().toString(36).slice(2, 10)});
-      const t = setTimeout(() => { try{ c.end(true); }catch(e){} res(null); }, 5500);
-      c.on('connect', () => { clearTimeout(t); res(c); }); c.on('error', () => {});
+  if (!BROKERS.length) return null;
+  // Todos los brokers a la vez: gana el primero que responde (antes se probaban uno tras otro, hasta ~16 s)
+  return new Promise(res => {
+    let hecho = false; const clis = [];
+    const cerrar = (menos) => clis.forEach(o => { if (o !== menos){ try{ o.end(true); }catch(e){} } });
+    const t = setTimeout(() => { if (!hecho){ hecho = true; cerrar(null); res(null); } }, 3000);
+    BROKERS.forEach((b, i) => {
+      const c = window.mqtt.connect(b, {connectTimeout:3000, reconnectPeriod:2000, clientId:'al' + Math.random().toString(36).slice(2, 10)});
+      clis.push(c); c.on('error', () => {});
+      c.on('connect', () => { if (hecho) return; hecho = true; clearTimeout(t); cerrar(c); NET.mqtt = c; res(i + 1); });
     });
-    if (cli){ NET.mqtt = cli; return i + 1; }
-  }
-  return null;
+  });
 }
 function escucharRelayAnfitrion(cod){
   const base = BASE_RELAY + cod, cli = NET.mqtt;
@@ -1870,13 +1873,13 @@ function cargarPeer(){
     poner('peerjs.min.js', () => poner('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', () => ko(new Error('peerjs'))));
   });
 }
-const nuevoPeer = (id) => new (window.__PeerFalso || window.Peer)(id, {config:{iceServers:ICE}, debug:0});
+const nuevoPeer = (id) => new (window.__PeerFalso || window.Peer)(id, {config:{iceServers:ICE, iceCandidatePoolSize:4}, debug:0});
 function enviar(m){ try{ if (NET.conn && NET.conn.open) NET.conn.send(m); }catch(e){} }
 
 async function crearSala(){
   if (NET.peer || NET.creando) return;
   NET.creando = true;
-  onEstado('Creando sala…');
+  onEstado('Creando sala…'); NET.tIni = performance.now();
   try{ await cargarPeer(); }catch(e){ NET.creando = false; return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
   NET.rol = 'anfitrion'; NET.creando = false;
   const idxRelay = (await abrirRelayAnfitrion()) || 0;   // 0 = sin vía de reserva
@@ -1897,14 +1900,14 @@ async function unirse(cod){
   if (NET.peer) return;
   cod = (cod || '').replace(/\D/g, '');
   if (cod.length !== 5) return onEstado('El código tiene 5 números.');
-  onEstado('Conectando…');
+  onEstado('Conectando…'); NET.tIni = performance.now();
   try{ await cargarPeer(); }catch(e){ return onEstado('No se pudo cargar el modo online. Revisa tu conexión.'); }
   NET.rol = 'invitado';
   const p = nuevoPeer(); NET.peer = p;
-  const plazo = setTimeout(() => { if (!NET.peer || !NET.peer.open){ if (cod[0] !== '0') relay(); else onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); } }, 10000);
+  const plazo = setTimeout(() => { if (!NET.peer || !NET.peer.open){ if (cod[0] !== '0') relay(); else onEstado('No consigo contactar con el servidor de salas (PeerJS). Recarga la página o prueba con datos móviles.'); } }, 6000);
   let relayHecho = false;
   const relay = () => { if (relayHecho || (NET.conn && NET.conn.open)) return; relayHecho = true; unirseRelay(cod); };
-  const plazo2 = setTimeout(relay, 7000);
+  const plazo2 = setTimeout(relay, 3500);
   p.on('open', () => { clearTimeout(plazo); onEstado('Sala encontrada, abriendo canal directo…'); const c = p.connect(PREFIJO_SALA + cod, {serialization:'json', reliable:true}); engancharConexion(c, () => { clearTimeout(plazo2); relay(); }); });
   p.on('error', e => { clearTimeout(plazo); clearTimeout(plazo2); if (e.type !== 'peer-unavailable' && cod[0] !== '0'){ relay(); return; } try{ p.destroy(); }catch(x){} NET.peer = null; NET.rol = null; onEstado(e.type === 'peer-unavailable' ? 'No existe esa sala. Revisa el código (¿sigue abierta la pantalla del que la creó?).' : 'Fallo de conexión: ' + e.type + (e.message ? ' · ' + e.message : '')); });
 }
@@ -1914,6 +1917,7 @@ function engancharConexion(c, antesDeAbrir){
     if (NET.conn && NET.conn !== c && NET.conn.open){ try{ c.close(); }catch(e){} return; }
     vivo = true; NET.conn = c; clearInterval(NET.tUnir);
     NET.ultimoMsg = performance.now();
+    const infoCon = (c instanceof ConnRelay ? 'vía reserva' : 'directo') + ' · ' + ((performance.now() - (NET.tIni || performance.now()))/1000).toFixed(1) + ' s';
     // PeerJS cierra la conexión en cuanto el estado ICE pasa a "disconnected", que suele ser un bache pasajero (móvil en segundo plano, wifi): lo toleramos 12 s
     const pc = c.peerConnection;
     if (pc){
@@ -1925,15 +1929,16 @@ function engancharConexion(c, antesDeAbrir){
     }
     clearInterval(NET.latido); NET.latido = setInterval(() => {
       enviar({k:'p', t:Math.round(performance.now())});
-      if (NET.llegue && !NET.terminado) enviar({k:'llego', t:+NET.tYo.toFixed(2)});
+      if (NET.llegue && !NET.resRival) enviar({k:'llego', t:NET.tYo});
+      if (!NET.rival.cfg && (NET.nh = (NET.nh || 0) + 1) % 3 === 0) enviarHola();
       if (NET.terminado && NET.resYo && !NET.resRival) enviar(Object.assign({k:'res'}, NET.resYo));
     }, 1000);
     enviarHola();
     NET.rival.activo = true; NET.rival.s = 0; NET.rival.v = 0;
     if (NET.rol === 'anfitrion'){
-      $('onAyuda').textContent = '¡Tu amigo está dentro!'; $('onEmpezar').textContent = 'EMPEZAR CARRERA'; $('onEmpezar').hidden = false; onEstado('Conectado ✔');
+      $('onAyuda').textContent = '¡Tu amigo está dentro!'; $('onEmpezar').textContent = 'EMPEZAR CARRERA'; $('onEmpezar').hidden = false; onEstado('Conectado ✔ (' + infoCon + ')');
     } else {
-      onPanel('sala'); $('codigo').textContent = '✔'; $('onAyuda').textContent = 'Conectado. Espera a que tu amigo empiece la carrera.'; $('onEmpezar').hidden = true; onEstado('');
+      onPanel('sala'); $('codigo').textContent = '✔'; $('onAyuda').textContent = 'Conectado. Espera a que tu amigo empiece la carrera.'; $('onEmpezar').hidden = true; onEstado('Conectado ✔ (' + infoCon + ')');
     }
   };
   if (c.open) abierta(); else c.on('open', abierta);
@@ -1943,6 +1948,14 @@ function engancharConexion(c, antesDeAbrir){
 }
 function perdida(motivo){
   if (!NET.conn) return;
+  // Si ya habías llegado (o ya estás en los resultados) no te echamos: conservas tu resultado y tus premios
+  if (NET.rol && NET.carrera && (NET.llegue || NET.terminado)){
+    clearInterval(NET.latido); clearTimeout(NET.tIce); clearInterval(NET.tGo);
+    NET.conn = null; NET.relayConn = null; NET.rival.activo = false; if (NET.rival.mesh) NET.rival.mesh.visible = false;
+    if (NET.terminado){ $('onEmpezar').hidden = true; onEstado('Tu amigo ha salido. Pulsa VOLVER.'); }
+    else { NET.abandono = true; terminar(true, true); }
+    return;
+  }
   NET.motivo = typeof motivo === 'string' ? motivo : 'cierre';
   clearInterval(NET.latido); clearTimeout(NET.tIce);
   NET.conn = null; NET.relayConn = null; NET.rival.activo = false;
@@ -1966,10 +1979,11 @@ function recibir(m){
       if (!r.visto || Math.abs(m.s - r.s) > 30){ r.s = m.s; r.x = m.x; r.visto = true; r.susp = null; }
       break;
     case 'q': { const ms = performance.now() - m.t; NET.ping = NET.ping ? NET.ping*.6 + ms*.4 : ms; break; }
-    case 'res': NET.resRival = m; mostrarResumen(); break;
+    case 'res': if (m.t2 === undefined) m.t2 = m.t; NET.resRival = m; r.llego = true; if (!NET.tEl) NET.tEl = m.t2 || m.t || 1e9; if (NET.llegue && !NET.terminado) terminar(yoGano()); else mostrarResumen(); break;
     case 't': if (NET.rol === 'invitado') recibirTrafico(m.a); break;
-    case 'go': if (NET.rol === 'invitado') comenzarCarrera(); break;
-    case 'llego': r.llego = true; NET.tEl = m.t || 1e9; if (NET.llegue && !NET.terminado) terminar(NET.tYo <= NET.tEl); else if (!NET.llegue) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta'; break;
+    case 'go': if (NET.rol === 'invitado'){ enviar({k:'ok', r:m.r}); if (m.r === undefined || m.r !== NET.rondaVista){ NET.rondaVista = m.r; comenzarCarrera(); } } break;
+    case 'ok': if (m.r === NET.ronda) NET.goAck = true; break;
+    case 'llego': r.llego = true; NET.tEl = m.t || 1e9; if (NET.llegue && !NET.terminado) terminar(yoGano()); else if (!NET.llegue) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta'; break;
     case 'adios': perdida('tu amigo salió'); break;
     case 'hola': r.cfg = m.c || null; r.nivel = m.n || 1; aspectoRival(); break;
     case 'p': enviar({k:'q', t:m.t}); break;
@@ -2058,7 +2072,14 @@ function comenzarCarrera(){
     if (i === 3){ NET.t0 = performance.now(); NET.maxV = 0; NET.choques = 0; NET.resRival = null; NET.resYo = null; jugar(); }
   }, 600 + i*900));
 }
-function empezarCarrera(){ if (NET.rol !== 'anfitrion' || !NET.conn) return; enviar({k:'go'}); comenzarCarrera(); }
+function empezarCarrera(){
+  if (NET.rol !== 'anfitrion' || !NET.conn) return;
+  // 'go' se repite hasta que el invitado confirme (un mensaje perdido ya no deja al amigo mirando el menú)
+  const r = NET.ronda = (NET.ronda || 0) + 1; NET.goAck = false; clearInterval(NET.tGo);
+  enviar({k:'go', r}); let n = 0;
+  NET.tGo = setInterval(() => { if (NET.goAck || NET.ronda !== r || !NET.conn || ++n > 14){ clearInterval(NET.tGo); return; } enviar({k:'go', r}); }, 700);
+  comenzarCarrera();
+}
 function reaparecer(){
   NET.choques = (NET.choques || 0) + 1;
   // Tras un choque sigues en carrera: pierdes velocidad y el tiempo del choque, y unos segundos eres intocable
@@ -2070,16 +2091,18 @@ function reaparecer(){
   avisar('¡SIGUE!', 'acelera de nuevo', '#ffe08a');
 }
 // Al cruzar la meta no acaba la carrera: hay que esperar a que llegue también el otro jugador
+// Mismo cálculo en los dos móviles (tiempos con 2 decimales; si empatan exactamente gana el anfitrión), así nunca discrepan
+const yoGano = () => NET.tYo < NET.tEl || (NET.tYo === NET.tEl && NET.rol === 'anfitrion');
 function llegarMeta(){
   if (NET.llegue || NET.terminado) return;
-  NET.llegue = true; NET.tYo = Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000);
-  enviar({k:'llego', t:+NET.tYo.toFixed(2)});
-  if (NET.tEl) return terminar(NET.tYo <= NET.tEl);
+  NET.llegue = true; NET.tYo = +Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000).toFixed(3);
+  enviar({k:'llego', t:NET.tYo});
+  if (NET.tEl) return terminar(yoGano());
   E.jugando = false; fanfarria(1); vibrar(.8, .8, 250);
   avisar('🏁 ¡META!', 'esperando a tu amigo…', '#9dffa9');
-  $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(1) + ' s · esperando a tu amigo…';
+  $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(3) + ' s · esperando a tu amigo…';
 }
-function terminar(yo){
+function terminar(yo, abandono){
   if (NET.terminado) return;
   NET.terminado = true; NET.ganador = yo ? 'yo' : 'el';
   E.jugando = false; E.fin = false; E.caida = 0;
@@ -2088,13 +2111,14 @@ function terminar(yo){
   let premio = null, errFin = '';
   try{ premio = cerrarPartida(true, yo); }catch(e){ errFin = ' (error al guardar premios: ' + (e && e.message || e) + ')'; }
   NET.premio = premio;
-  NET.resYo = {t:+seg.toFixed(1), d:Math.round(E.dist), vm:Math.round(E.dist/seg*3.6), vx:Math.round((NET.maxV || 0)*3.6), ad:E.adelantados, ro:E.roces, cb:E.mejorCombo, ch:NET.choques || 0, mo:E.monedas || 0, nv:nivelPro(), ping:Math.round(NET.ping || 0), g:yo ? 1 : 0};
+  NET.resYo = {t2:+seg.toFixed(3), t:+seg.toFixed(1), d:Math.round(E.dist), vm:Math.round(E.dist/seg*3.6), vx:Math.round((NET.maxV || 0)*3.6), ad:E.adelantados, ro:E.roces, cb:E.mejorCombo, ch:NET.choques || 0, mo:E.monedas || 0, nv:nivelPro(), ping:Math.round(NET.ping || 0), g:yo ? 1 : 0};
   enviar(Object.assign({k:'res'}, NET.resYo));
   $('codigo').textContent = yo ? '🏆 ¡GANASTE!' : '😤 PERDISTE';
   $('onAyuda').textContent = yo ? 'Llegaste el primero a los ' + NET.meta/1000 + ' km.' : 'Tu amigo llegó antes. Tú ibas por el km ' + km + '.';
   try{ mostrarResumen(); }catch(e){ errFin += ' (error en resumen: ' + (e && e.message || e) + ')'; }
   $('onEmpezar').textContent = 'REVANCHA'; $('onEmpezar').hidden = NET.rol !== 'anfitrion';
-  onEstado((NET.rol === 'anfitrion' ? '' : 'Esperando a que tu amigo empiece la revancha…') + errFin);
+  if (abandono){ $('onEmpezar').hidden = true; $('onAyuda').textContent = 'Tu amigo se desconectó antes de llegar: ganas por abandono.'; onEstado('Pulsa VOLVER para salir.' + errFin); }
+  else onEstado((NET.rol === 'anfitrion' ? '' : 'Esperando a que tu amigo empiece la revancha…') + errFin);
   setTimeout(() => { if (NET.terminado) onPanel('fin'); }, 1200);
 }
 function mostrarResumen(){
@@ -2103,23 +2127,23 @@ function mostrarResumen(){
     const ga = b === undefined ? false : (mayor ? a > b : a < b), gb = b === undefined ? false : (mayor ? b > a : b < a);
     return '<td' + (ga ? ' class="mejor"' : '') + '>' + fmt(a) + '</td><td' + (gb ? ' class="mejor"' : '') + '>' + (b === undefined ? '…' : fmt(b)) + '</td>';
   };
-  const mm = v => Math.floor(v/60) + ':' + String(Math.floor(v%60)).padStart(2, '0');
+  const mm = v => Math.floor(v/60) + ':' + (v%60).toFixed(3).padStart(6, '0');
   let tit = '';
   if (r){
-    const gan = y.g ? y : r, per = y.g ? r : y, dif = gan.d - per.d;
-    tit = '<div class="gana">' + (y.g ? 'Ganaste por ' : 'Perdiste por ') + num.format(Math.max(0, dif)) + ' m</div>';
+    const dif = Math.abs((y.t2 || y.t) - (r.t2 || r.t));
+    tit = '<div class="gana">' + (y.g ? 'Ganaste por ' : 'Perdiste por ') + dif.toFixed(3) + ' s</div>';
   }
   const fila = (n, k, mayor, fmt) => '<tr><td>' + n + '</td>' + f(y[k], r ? r[k] : undefined, mayor, fmt) + '</tr>';
   $('onRes').innerHTML = tit + '<table><tr><th></th><th>TÚ</th><th>AMIGO</th></tr>'
     + '<tr><td>Nivel</td>' + f(y.nv, r ? r.nv : undefined) + '</tr>'
-    + fila('Tiempo', 't', false, mm) + fila('Distancia (m)', 'd', true) + fila('Vel. media (km/h)', 'vm', true) + fila('Vel. máx. (km/h)', 'vx', true)
+    + fila('Tiempo', 't2', false, mm) + fila('Distancia (m)', 'd', true) + fila('Vel. media (km/h)', 'vm', true) + fila('Vel. máx. (km/h)', 'vx', true)
     + fila('Adelantados', 'ad', true) + fila('Al límite', 'ro', true) + fila('Mejor combo', 'cb', true) + fila('Choques', 'ch', false) + '</table>'
     + (NET.premio ? htmlCierre(NET.premio) : '');
 }
 function salirOnline(silencio){
   if (!silencio) enviar({k:'adios'});
   const c = NET.conn, p = NET.peer;
-  clearInterval(NET.latido); clearTimeout(NET.tIce); clearInterval(NET.tUnir); NET.creando = false;
+  clearInterval(NET.latido); clearTimeout(NET.tIce); clearInterval(NET.tUnir); clearInterval(NET.tGo); NET.creando = false;
   try{ if (NET.mqtt) NET.mqtt.end(true); }catch(e){}
   NET.mqtt = null; NET.relayConn = null; NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
   try{ if (c) c.close(); }catch(e){}
@@ -2167,12 +2191,14 @@ function redTick(dt){
   $('rvPos').textContent = delante ? '1º' : '2º'; $('rvPos').style.color = delante ? '#9dffa9' : '#ff9d8a';
   $('rvTxt').textContent = delante ? '🔵 Amigo a ' + dif + ' m detrás' : '🔵 Amigo a ' + (-dif) + ' m delante';
   $('rvTxt').style.color = delante ? '#9dffa9' : '#ff9d8a';
-  if (NET.llegue) $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(1) + ' s · esperando a tu amigo…'; else if (r.llego) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta';
+  if (NET.llegue) $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(3) + ' s · esperando a tu amigo…'; else if (r.llego) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta';
   const ping = Math.round(NET.ping || 0), pc = ping < 90 ? '#9dffa9' : ping < 180 ? '#ffe08a' : '#ff9d8a';
   $('rvInfo').innerHTML = (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span> · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m';
   $('rvYo').style.left = clamp(E.dist/NET.meta*100, 0, 100) + '%'; $('rvEl').style.left = clamp(r.s/NET.meta*100, 0, 100) + '%';
   $('recf').style.width = clamp(E.dist/NET.meta*100, 0, 100) + '%';
-  if (performance.now() - NET.ultimoMsg > 15000 && NET.carrera) perdida('sin datos 15 s');
+  const mudo = performance.now() - NET.ultimoMsg;
+  if (mudo > 3500 && !NET.terminado) $('rvInfo').innerHTML += ' · <span style="color:#ff9d8a">⚠ sin señal</span>';
+  if (mudo > 25000 && NET.carrera) perdida('sin datos 25 s');
 }
 
 $('bOnline').addEventListener('click', () => { activarSonido(); onPanel('inicio'); onEstado(''); });
@@ -2639,7 +2665,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212002205';
+const BUILD_ID = '20261212002902';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
