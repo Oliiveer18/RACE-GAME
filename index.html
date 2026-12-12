@@ -530,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v58 · 12/12 21:53</div>
+<div id="version">v58 · 12/12 21:57</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -3255,7 +3255,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212215351';
+const BUILD_ID = '20261212215747';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -4435,7 +4435,7 @@ const EXH = {on:false, gas:0, nitro:false, nitroBtn:false, kmh:0, v:0, turbo:1, 
       if (r.t100 == null && EXH.kmh >= 100){ r.t100 = r.t; marcar('t100', r.t); }
       if (r.t200 == null && EXH.kmh >= 200){ r.t200 = r.t; marcar('t200', r.t); }
       if (r.t400 == null && r.d >= 402.3){ r.t400 = r.t; marcar('t400', r.t); }
-      if (!gas) terminarPrueba();
+      if (!gas && (EXH.kmh < 3 || r.t400 != null)) terminarPrueba();   // si sueltas antes de los 400 m, la prueba sigue contando mientras ruedas
       EXH.tPint = (EXH.tPint || 0) - dt; if (EXH.tPint <= 0){ EXH.tPint = .05; pintarBanco(); }
     }
     $x('exNitroB').style.width = (EXH.turbo*100).toFixed(0) + '%';
