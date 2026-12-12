@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v24</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v25</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v24 · 12/12 00:14</div>
+<div id="version">v25 · 12/12 00:16</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2118,7 +2118,7 @@ window.__NET = NET; NET.aspecto = () => aspectoRival();
 
 /* ---------- Progreso: nivel, experiencia, monedas, garaje, mejoras, estilo, misiones y logros ----------
    Todo se guarda en el móvil (localStorage). */
-const MAX_NIVEL = 50;
+const MAX_NIVEL = 100;
 const xpNivel = (n) => Math.round(45*Math.pow(n, 1.5));            // XP para pasar del nivel n al n+1
 const GARAJE = [
   {id:'moto',      nombre:'Moto Calle',     tipo:'moto',      nivel:1,  precio:0,     base:{vmax:76, acel:26, giro:1.0,  turbo:1.0, freno:1.0}, nota:'ágil · caballitos', color:'#8a2019'},
@@ -2571,7 +2571,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212001409';
+const BUILD_ID = '20261212001648';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
