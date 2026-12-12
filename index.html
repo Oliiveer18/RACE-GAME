@@ -279,6 +279,8 @@ body.enmenu #mon{visibility:hidden}
     <label>🖥️ Calidad gráfica <b id="ajCalT">Auto</b></label><div class="chips" id="ajCal"><button data-c="0" class="tog">Auto</button><button data-c="1" class="tog">Alta</button><button data-c="2" class="tog">Media</button><button data-c="3" class="tog">Baja</button></div>
     <div class="fila2"><span>⚖️ Asistente de caballito</span><button id="ajAsist" class="tog on">ACTIVADO</button></div>
     <div class="fila2"><span>📳 Vibración</span><button id="ajVib" class="tog on">ACTIVADA</button></div>
+    <label>🩺 Diagnóstico <b id="dgEst">sin incidencias</b></label>
+    <pre id="dgLog" style="white-space:pre-wrap;font-size:10px;max-height:90px;overflow:auto;margin:4px 0 10px;opacity:.8"></pre>
     <label>💾 Copia de seguridad <b id="svEst">activa</b></label>
     <div class="fila2"><button id="svExp" class="sec">COPIAR CÓDIGO</button><button id="svImp" class="sec">CARGAR CÓDIGO</button></div>
     <textarea id="svTxt" hidden rows="3" placeholder="Código de guardado" style="width:100%;box-sizing:border-box;background:#0008;color:#fff;border:1px solid #fff3;border-radius:10px;padding:8px;font-size:12px"></textarea>
@@ -311,7 +313,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v38</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v39</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -365,7 +367,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v38 · 12/12 20:21</div>
+<div id="version">v39 · 12/12 20:25</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2774,7 +2776,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212202135';
+const BUILD_ID = '20261212202556';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3562,6 +3564,33 @@ const teclas = {}, dedo = {};
 let mando = null, antesLado = 0, antes = [], mandoBloqueado = false, stickCab = false;
 let nToques = 0, tToque = 0;
 const ptDown = new Set();
+// Diagnóstico: guarda los últimos fallos y los toques que no llegaron a ningún control; si se repiten, repara el táctil solo
+const DG = {n:0, malos:[]};
+function dgLog(t){
+  try{
+    const l = JSON.parse(localStorage.getItem('autopista.diag') || '[]'); l.push(new Date().toTimeString().slice(0, 8) + ' ' + String(t).slice(0, 140)); while (l.length > 12) l.shift();
+    localStorage.setItem('autopista.diag', JSON.stringify(l));
+  }catch(e){}
+}
+addEventListener('error', e => dgLog('ERR ' + (e.message || '') + ' @' + (e.lineno || '')));
+addEventListener('unhandledrejection', e => dgLog('PROMESA ' + ((e.reason && e.reason.message) || e.reason)));
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !(typeof E !== 'undefined' && E.jugando) || false) return;
+  const t = e.target, dentro = t && t.closest && t.closest('#tactil,#iconos,#menu,#online,#garaje,#ajustes,#pausaBtn');
+  // solo cuenta si el dedo cayó DONDE hay un control (volante o botones) y el toque no llegó a él
+  const enControl = ['zGiro', 'tGas', 'tTurbo'].some(id => { const el = document.getElementById(id); if (!el || !el.offsetParent) return false; const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  if (!enControl){ DG.malos.length = 0; return; }
+  const ahora = performance.now();
+  DG.malos = DG.malos.filter(x => ahora - x < 4000);
+  if (dentro){ DG.malos.length = 0; return; }
+  DG.malos.push(ahora); dgLog('toque sin control en ' + Math.round(e.clientX) + ',' + Math.round(e.clientY) + ' sobre ' + (t && (t.id || t.className || t.tagName)) + ' · body=' + document.body.className);
+  if (DG.malos.length >= 3){   // tres toques seguidos que no llegan a ningún control: se repara
+    DG.malos.length = 0; DG.n++;
+    document.body.classList.remove('conmando'); for (const id of ['tactil', 'zGiro', 'tGas', 'tTurbo']){ const tc = document.getElementById(id); if (tc){ tc.style.display = ''; tc.style.visibility = ''; tc.style.pointerEvents = ''; tc.hidden = false; } }
+    try{ soltarTactil(); }catch(x){} dgLog('TÁCTIL REPARADO #' + DG.n); try{ avisar('Controles restaurados', '', '#fff6ea'); }catch(x){}
+  }
+}, true);
+
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && document.body.classList.contains('conmando')){ document.body.classList.remove('conmando'); dedo.auto = true; } }, true);   // punteros que siguen apoyados según los eventos del navegador
 addEventListener('pointerdown', e => ptDown.add(e.pointerId), true);
 for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => ptDown.delete(e.pointerId), true);
@@ -3780,6 +3809,10 @@ try{ modoDirecto(localStorage.getItem('autopista.directo') === '1'); }catch(e){ 
 // Solo para pruebas automáticas: estado interno del control táctil
 window.__tact = {get dedo(){ return dedo; }, get flags(){ return flags; }, get n(){ return nToques; }, set n(v){ nToques = v; }, set t(v){ tToque = v; }};
 window.__av = {avisar, anunciar};
+
+// Diagnóstico visible en Ajustes
+function pintarDiag(){ try{ const l = JSON.parse(localStorage.getItem('autopista.diag') || '[]'); $('dgLog').textContent = l.join('\n'); $('dgEst').textContent = l.length ? l.length + ' avisos' : 'sin incidencias'; }catch(e){} }
+$('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
 
 /* ---------- Bucle ---------- */
 const CAMARAS = {moto:[{y:1.95, z:3.6, ay:1.0}, {y:3.2, z:6.2, ay:.95}, {y:1.75, z:1.5, ay:1.35}],
