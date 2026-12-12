@@ -317,12 +317,18 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
 #onMarc .riv{border:1px solid #ffffff22;background:linear-gradient(180deg,#ffffff12,#ffffff05)}
 #onMarc .riv b{font-weight:300;font-size:30px;letter-spacing:.06em}
 #onMarc .riv em{font-size:10px;letter-spacing:.18em;font-weight:700;text-transform:uppercase;opacity:.75}
-#exBanco{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 206px);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;pointer-events:none}
+#exBanco{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 206px);display:grid;grid-template-columns:repeat(4,1fr) 46px;gap:6px;pointer-events:none}
 #exBanco>div{padding:8px 4px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff05);border:1px solid #ffffff2a;text-align:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;min-width:0}
 #exBanco small{display:block;font-size:8px;letter-spacing:.16em;font-weight:700;opacity:.6}
 #exBanco b{display:block;font-size:15px;font-weight:700;margin:3px 0 1px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #exBanco em{display:block;font-style:normal;font-size:8px;letter-spacing:.1em;opacity:.5;font-weight:600;min-height:10px;white-space:nowrap}
 #exBanco>div.rec{border-color:#ffe08a;box-shadow:0 0 14px #ffc83a55}#exBanco>div.rec b{color:#ffe08a}
+#exBanco>div.vivo{border-color:#5db4ff88}#exBanco>div.vivo b{color:#9fd4ff}
+#exBanco>div.hecho b{color:#fff}
+#exBanco>div.rec em{color:#ffe08a;opacity:1}
+#exReset{pointer-events:auto;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff05);border:1px solid #ffffff2a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#exReset small{font-size:6px;letter-spacing:.06em;font-weight:700;opacity:.6}
+#exReset:active{background:#ffffff33}
 #exNitroBar{position:absolute;left:14px;right:14px;bottom:8px;height:3px;border-radius:2px;background:#ffffff22;overflow:hidden}
 #exNitroBar #exNitroB{display:block;height:100%;width:100%;background:linear-gradient(90deg,#5db4ff,#cfeaff);border-radius:2px}
 #exCtl button{position:relative}
@@ -455,7 +461,7 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
   <div id="exFlash"></div><div class="exBarra arr"></div><div class="exBarra aba"></div>
   <div id="exTop"><button id="exCerrar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button><div id="exNom"></div><button id="exFoto" aria-label="Foto"><svg class="ic"><use href="#i-cam"/></svg></button></div>
   <div id="exAyuda">ARRASTRA PARA GIRAR &nbsp;·&nbsp; PELLIZCA PARA ACERCAR</div>
-  <div id="exBanco"><div id="exB1"></div><div id="exB2"></div><div id="exB3"></div><div id="exB4"></div></div>
+  <div id="exBanco"><div id="exB1"></div><div id="exB2"></div><div id="exB3"></div><div id="exB4"></div><button id="exReset" aria-label="Reiniciar prueba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><small>REINICIAR</small></button></div>
   <div id="exMarc"><div id="exKmhB"><b id="exKmh">0</b><small>km/h</small></div><div id="exRpm"><i id="exRpmB"></i></div></div>
   <div id="exCtl"><button id="exGas"><svg class="ic"><use href="#i-gauge"/></svg><span><b>ACELERAR</b><small>MANTENER</small></span></button><button id="exNitro"><svg class="ic"><use href="#i-flame"/></svg><span><b>NITRO</b><small>MANTENER</small></span><i id="exNitroBar"><i id="exNitroB"></i></i></button></div>
 </div>
@@ -464,7 +470,7 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
 <div id="arbol" hidden><div class="lz"><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="v"></i><i data-l="r"></i></div><div id="arbolT"></div></div>
   <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v57</small></h2>
+    <h2>MODO ONLINE</h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -472,11 +478,13 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
       <button id="onUnir">UNIRME</button>
     </div>
     <div id="onSala" hidden>
+      <small class="et" id="onCodT">CÓDIGO DE SALA</small>
       <div id="codigo">·····</div>
-      <div id="onVeh"><button data-v="moto">🏍️ MOTO</button><button data-v="coche">🚗 COCHE</button></div>
-      <div id="onModo" hidden><button data-m="carrera">CARRERA 5 KM</button><button data-m="drag">DRAG 400 M</button></div>
+      <small class="et">VEHÍCULO</small>
+      <div id="onVeh" class="seg"><button data-v="moto">MOTO</button><button data-v="coche">COCHE</button></div>
+      <div id="onModo" hidden><small class="et">MODO DE CARRERA</small><div class="seg"><button data-m="carrera">CARRERA 5 KM</button><button data-m="drag">DRAG 400 M</button></div></div>
       <div id="onMarc"></div>
-      <div id="onAp"><small>APUESTA · LA PAGAN Y LA COBRAN LOS DOS JUGADORES</small><div id="onApC"></div><small id="onApT"></small></div>
+      <div id="onAp"><small>APUESTA ENTRE LOS DOS</small><div id="onApC"></div><small id="onApT"></small></div>
       <p class="nota" id="onAyuda">Dile este código a tu amigo</p>
       <div id="onRes"></div>
       <button id="onEmpezar" hidden>EMPEZAR CARRERA</button>
@@ -522,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v57 · 12/12 21:48</div>
+<div id="version">v58 · 12/12 21:53</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -640,6 +648,32 @@ body:not(.coche) #tGas .cabS{display:block}
 #tGas.sl .cabH{opacity:.95}
 #tGas.lift{background:color-mix(in srgb,var(--cabc,#7dff8a) 35%,rgba(10,12,18,.6)) !important}
 body.coche #tGas .cabS{display:none}
+
+/* ---- Sala online: tarjeta de cristal ---- */
+#online{background:radial-gradient(120% 80% at 50% 0%,#2a1a0f 0%,#120a06 55%,#07050a 100%);align-items:flex-start;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+#online .caja{margin:auto;width:min(400px,100%);padding:20px 16px 16px;border-radius:24px;background:linear-gradient(180deg,#ffffff12,#ffffff05);border:1px solid #ffffff22;box-shadow:0 24px 60px #000a,inset 0 1px 0 #ffffff22;text-align:left}
+#online h2{font-size:12px;font-style:normal;font-weight:800;letter-spacing:.34em;color:#ffd24a;text-align:center;margin:0 0 6px;opacity:.9}
+#online .et{display:block;font-size:9px;letter-spacing:.24em;font-weight:700;opacity:.55;margin:14px 2px 6px;text-transform:uppercase}
+#online #onCodT{text-align:center;margin-top:8px}
+#online #codigo{font-size:46px;font-weight:300;letter-spacing:.22em;text-align:center;padding:10px 0 10px .22em;margin:0;border-radius:16px;background:#00000055;border:1px solid #ffffff1c;text-shadow:0 0 24px #ffc83a77;font-variant-numeric:tabular-nums}
+#online .seg{display:flex;gap:3px;padding:3px;border-radius:13px;background:#00000066;border:1px solid #ffffff18;margin:0}
+#online .seg button{flex:1;width:auto;margin:0;padding:11px 6px;border-radius:10px;border:0;background:transparent;color:#ffffffaa;font-size:11px;font-weight:800;letter-spacing:.18em}
+#online .seg button.sel{background:linear-gradient(180deg,#ffe08a,#e8a92c);color:#241406;box-shadow:0 2px 10px #e8a92c55}
+#online #onModo{display:block;margin:0}#online .seg button{white-space:nowrap}#online #onModo .seg button{letter-spacing:.1em;font-size:10.5px}
+#online #onAp{margin:12px 0 0}
+#online #onAp>small:first-child{text-align:left;margin:0 2px 6px;font-size:9px;letter-spacing:.2em;opacity:.55}
+#online #onApC{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}
+#online #onApC button{width:auto;margin:0;padding:11px 4px;border-radius:11px;font-size:12px;font-weight:800;letter-spacing:.08em;background:#ffffff0c;border:1px solid #ffffff22;color:#fff}
+#online #onApC button.on{background:linear-gradient(180deg,#ffe08a,#e8a92c);color:#241406;border-color:#ffe08a}
+#online #onApT{text-align:center;font-size:11px;opacity:.7;margin:8px 0 0;font-weight:600}
+#online #onMarc .riv{margin:12px 0 0}
+#online .nota{font-size:11px;opacity:.6;text-align:center;margin:12px 0 0;letter-spacing:.04em}
+#online #onEmpezar{margin:14px 0 0;padding:16px;border-radius:14px;font-size:14px;font-weight:900;letter-spacing:.24em;background:linear-gradient(180deg,#ffe08a,#e8a92c);box-shadow:0 8px 24px #e8a92c44,inset 0 1px 0 #fff8}
+#online #onEmpezar:disabled{opacity:.5}
+#online #onEstado{margin:12px 0 0;min-height:0;font-size:12px;opacity:.75;text-align:center;letter-spacing:.03em}
+#online #onInicio #onCrear{padding:16px;border-radius:14px;font-size:14px;letter-spacing:.24em;background:linear-gradient(180deg,#ffe08a,#e8a92c)}
+#online #onInicio button#onUnir{padding:15px;border-radius:14px;font-size:13px;letter-spacing:.22em;background:#ffffff10;color:#fff;border:1px solid #ffffff33}
+#online input{font-size:30px;letter-spacing:.3em;font-weight:300;background:#00000066;border:1px solid #ffffff22}
 </style>
 
 <script type="module">
@@ -1143,9 +1177,10 @@ function armarMoto(id){
 const piloTrasero = halo(0xff2a1c, .9, .5, .85); inclina.add(piloTrasero);
 armarMoto('moto');
 let escMoto = null;
+let ESC_MOTO = [[.2, .46, .9]];
 function aplicarEscapeMoto(es, tam = 1){
   if (escMoto && escMoto.parent) escMoto.parent.remove(escMoto);
-  escMoto = new THREE.Group(); inclina.add(escMoto);
+  escMoto = new THREE.Group(); inclina.add(escMoto); ESC_MOTO = posEscapeMoto(es, tam);
   const mat = (c, m = .85, r = .3) => new THREE.MeshStandardMaterial({color:c, metalness:m, roughness:r});
   const cr = M.metal, neg = mat(0x0a0a0c, .3, .6), tit = mat(0xc9a24a, .9, .25), azul = mat(0x4a63d8, .8, .3), t = tam;
   const tubo = (r1, r2, len, m, x, y, z, rx, padre = escMoto) => pieza(new THREE.CylinderGeometry(r1*t, r2*t, len, 10), m, x, y, z, rx, padre);
@@ -1155,6 +1190,10 @@ function aplicarEscapeMoto(es, tam = 1){
   else if (es === 'tit'){ tubo(.07, .08, .52, tit, .2, .46, .66, Math.PI/2 - .12); tubo(.075, .075, .08, azul, .2, .45, .93, Math.PI/2 - .12); tubo(.05, .05, .02, neg, .2, .45, .975, Math.PI/2 - .12); }
   else if (es === 'mega'){ tubo(.06, .13, .56, mat(0x8f9399, .95, .2), .2, .48, .68, Math.PI/2 - .1); tubo(.1, .1, .02, neg, .2, .47, .965, Math.PI/2 - .1); }
   else tubo(.065, .085, .48, cr, .2, .46, .64, Math.PI/2 - .12);   // de serie
+}
+function posEscapeMoto(es, t){
+  const T = {cor:[[.2, .44, .9]], alto:[[.22, 1.04, .5]], dob:[[-.2, .44, .92], [.2, .44, .92]], tit:[[.2, .45, 1.0]], mega:[[.2, .47, 1.0]]}[es] || [[.2, .46, .9]];
+  return T.map(p => [p[0]*t, p[1]*t, p[2]*t]);
 }
 aplicarEscapeMoto('', 1);
 
@@ -1303,6 +1342,7 @@ const DET = {
   super:    {yb:.78, z0:-.4,  z1:1.6,  yl:.66, ca:.7,  esc:4, dif:true, barra:true, tomas:true, tam:1.1},
 };
 const CROMO = '#b4b9c2', NEGRO = '#08080a';
+let ESC_CARRO = null;   // posición real de los escapes del coche montado (para las llamas de nitro)
 // Escapes del taller: el tamaño de serie depende del modelo (tam) y las variantes se desbloquean por nivel
 const _escG = {};
 const escG = (r1, r2, len) => _escG[r1 + '_' + r2 + '_' + len] || (_escG[r1 + '_' + r2 + '_' + len] = new THREE.CylinderGeometry(r1, r2, len, 14).rotateX(Math.PI/2));
@@ -1349,6 +1389,8 @@ function detalleJug(tipo, col, w, l, z, p, n, J){
   if (D.dif) p.push([caja(w*1.3,.09,.24), NEGRO, 0, .33, z - .08]);
   const ne = D.esc === 0 ? 0 : (D.esc || 1), xs = ne === 1 ? [w*.5] : ne === 2 ? [-w*.36, w*.36] : [-w*.42, -w*.24, w*.24, w*.42];
   if (ne) escapesCoche(J.es || '', D.tam || 1, ne === 1 ? [-w*.5] : xs, z, p);
+  if (ne){ const r0 = .052*(D.tam || 1), base = ne === 1 ? [-w*.5] : xs, es = J.es || '';
+    ESC_CARRO = {y:.32, z:z + .2, xs: es === 'cent' ? [0] : es === 'doble' ? base.flatMap(x => [x - r0*1.25, x + r0*1.25]) : base, k: es === 'gran' || es === 'cent' ? 1.25 : es === 'tit' ? 1.1 : 1}; }
   // Placa de lunas oscuras entre puertas y techo: embellecedor del techo
   if (T) p.push([caja(w*1.5,.012,.012), NEGRO, 0, T.t[0] + .005, T.t[1] + .02]);
 }
@@ -2746,8 +2788,10 @@ function cerrarPartida(online, ganada){
   const notas = [];
   const km = E.dist/1000, adel = E.adelantados, roces = E.roces, mon = E.monedas || 0;
   let xp = km*50 + adel*5 + roces*20 + E.mejorCombo*10 + Math.round(E.puntos/100);
-  let monedas = Math.floor(E.dist/50) + adel + roces*4 + Math.floor(E.puntos/300) + mon*5;
-  if (online){ xp += ganada ? 300 : 80; monedas += ganada ? 200 : 50; }
+  // Recompensas niveladas: una carrera en solitario de unos km da del orden de 1.000-2.500 monedas; el online paga más, y la drag (corta) tiene premio fijo
+  let monedas = Math.floor(E.dist/8) + adel*4 + roces*15 + Math.floor(E.puntos/50) + mon*10;
+  const drag = typeof NET !== 'undefined' && NET.drag;
+  if (online){ xp += ganada ? 300 : 80; monedas += drag ? (ganada ? 1200 : 400) : (ganada ? 2500 : 700); }
   xp = Math.round(xp); monedas = Math.round(monedas);
   const st = PRO.st;
   st.km += km; st.adel += adel; st.roces += roces; st.combo = Math.max(st.combo, E.mejorCombo); st.part++; st.mon += mon;
@@ -3211,7 +3255,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212214855';
+const BUILD_ID = '20261212215351';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -4286,14 +4330,18 @@ $('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
 const EXH = {on:false, gas:0, nitro:false, nitroBtn:false, kmh:0, v:0, turbo:1, S:null, id:'', run:null, shake:0, pops:0};
 {
   const $x = id => document.getElementById(id), body = document.body;
-  const llamas = (dt, esMoto) => {   // misma llama azul/naranja que en carrera, por el escape del vehículo
+  const llamas = (dt, esMoto) => {   // llama de nitro por los escapes reales del vehículo: núcleo blanco, llama azul y borde naranja
     FX.llamaT -= dt;
     if (EXH.nitro && FX.llamaT <= 0){
-      FX.llamaT = .02; const kP = .3 + (E.potEsc == null ? .5 : E.potEsc)*.9, xs = esMoto ? [0] : [-.32, .32];
-      for (const dx of xs){
-        const px = E.x + dx, pz = esMoto ? 1.1 : 2.3;
-        emitir(px, esMoto ? .42 : .38, pz, '#4aa8ff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (7 + Math.random()*5)*kP, (.5 + Math.random()*.3)*kP, (.22 + Math.random()*.12)*(.55 + .45*kP));
-        emitir(px, esMoto ? .42 : .38, pz - .05, '#ffd06a', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (5 + Math.random()*4)*kP, .3*kP, .14*(.55 + .45*kP));
+      FX.llamaT = .016; const kP = .3 + (E.potEsc == null ? .5 : E.potEsc)*.9;
+      const pts = esMoto ? (ESC_MOTO || [[.2, .46, .9]]) : (ESC_CARRO ? ESC_CARRO.xs.map(x => [x, ESC_CARRO.y, ESC_CARRO.z]) : [[-.32, .38, 2.3], [.32, .38, 2.3]]);
+      const kk = !esMoto && ESC_CARRO ? ESC_CARRO.k : 1, ang = EXH.v/(EXH.S ? EXH.S.vmax : 80);
+      for (const [dx, py, pz] of pts){
+        const px = E.x + dx, L = (1 + ang*.35)*kP;
+        emitir(px, py, pz, '#2f7dff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (9 + Math.random()*6)*L, (.55 + .3*Math.random())*kP*kk, (.24 + .14*Math.random())*(.6 + .4*kP));
+        emitir(px, py, pz - .03, '#8fd0ff', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (7 + Math.random()*5)*L, .42*kP*kk, .18*(.6 + .4*kP));
+        emitir(px, py, pz - .05, '#ffffff', 0, 0, (5 + Math.random()*3)*L, .22*kP*kk, .12*(.6 + .4*kP));
+        if (Math.random() < .35) emitir(px, py, pz + .1, '#ffb347', (Math.random() - .5)*1.4, (Math.random() - .2)*1.2, (3 + Math.random()*4)*L, .16*kP, .35);   // chispas
       }
     }
   };
@@ -4302,7 +4350,7 @@ const EXH = {on:false, gas:0, nitro:false, nitroBtn:false, kmh:0, v:0, turbo:1, 
     if (EXH.on) return;
     try{ activarSonido(); }catch(e){}
     EXH.on = true; EXH.gas = 0; EXH.nitro = false; EXH.nitroBtn = false; EXH.kmh = 0; EXH.v = 0; EXH.turbo = 1; EXH.run = null;
-    EXH.id = idActivo(); EXH.S = statsDe(EXH.id); pintarBanco();
+    EXH.id = idActivo(); EXH.S = statsDe(EXH.id); cargarMejores(); pintarBanco();
     body.classList.add('exh'); $x('exh').hidden = false;
     const c = GARAJE.find(x => x.id === idActivo());
     $x('exNom').innerHTML = '<b>' + (c ? c.nombre : '') + '</b><small>' + (c ? 'Clase ' + (CLASE_NOM[CLASE[c.id] || 1] || '') + ' · ' + (c.nota || '') : '') + '</small>';
@@ -4343,41 +4391,52 @@ const EXH = {on:false, gas:0, nitro:false, nitroBtn:false, kmh:0, v:0, turbo:1, 
   });
   // Banco de pruebas: tiempos 0-100, 0-200, 400 m y velocidad máxima, con tu mejor marca por vehículo (para picarse con los amigos)
   const claveBanco = () => 'autopista.banco.' + EXH.id;
-  const mejores = () => { try{ return JSON.parse(localStorage.getItem(claveBanco()) || '{}'); }catch(e){ return {}; } };
-  const seg = t => t == null ? '—' : t.toFixed(2);
+  const cargarMejores = () => { try{ EXH.mej = JSON.parse(localStorage.getItem(claveBanco()) || '{}'); }catch(e){ EXH.mej = {}; } };
+  const guardarMejores = () => { try{ localStorage.setItem(claveBanco(), JSON.stringify(EXH.mej)); }catch(e){} };
+  const seg = t => t.toFixed(2);
+  const DEF = [['exB1', 't100', '0–100 KM/H'], ['exB2', 't200', '0–200 KM/H'], ['exB3', 't400', '400 METROS']];
   function pintarBanco(){
-    const r = EXH.run || {}, m = mejores(), nueva = (k, menor) => r[k] != null && m[k] != null && (menor ? r[k] <= m[k] : r[k] >= m[k]);
-    const cel = (id, tit, val, mejor, rec) => { const el = $x(id); const h = '<small>' + tit + '</small><b>' + val + '</b><em>' + (mejor == null ? '' : 'MEJOR ' + mejor) + '</em>'; if (el._h !== h){ el._h = h; el.innerHTML = h; } el.classList.toggle('rec', !!rec); };
-    cel('exB1', '0–100 KM/H', r.t100 != null ? seg(r.t100) + ' s' : '—', m.t100 != null ? seg(m.t100) + ' s' : null, r.t100 != null && m.t100 === r.t100);
-    cel('exB2', '0–200 KM/H', r.t200 != null ? seg(r.t200) + ' s' : '—', m.t200 != null ? seg(m.t200) + ' s' : null, r.t200 != null && m.t200 === r.t200);
-    cel('exB3', '400 METROS', r.t400 != null ? seg(r.t400) + ' s' : '—', m.t400 != null ? seg(m.t400) + ' s' : null, r.t400 != null && m.t400 === r.t400);
-    cel('exB4', 'VEL. MÁXIMA', r.vmax ? Math.round(r.vmax) + ' km/h' : '—', m.vmax != null ? Math.round(m.vmax) + ' km/h' : null, r.vmax && m.vmax === Math.round(r.vmax));
+    const r = EXH.run, m = EXH.mej || {}, vivo = r && !r.fin;
+    const cel = (id, tit, val, cls, pie) => { const el = $x(id), h = '<small>' + tit + '</small><b>' + val + '</b><em>' + pie + '</em>'; if (el._h !== h){ el._h = h; el.innerHTML = h; } el.className = cls; };
+    for (const [id, k, tit] of DEF){
+      const v = r ? r[k] : null, rec = r && r.rec && r.rec[k];
+      const pie = rec ? 'NUEVO RÉCORD' : m[k] != null ? 'MEJOR ' + seg(m[k]) + ' s' : 'SIN MARCA';
+      if (v != null) cel(id, tit, seg(v) + ' s', rec ? 'rec' : 'hecho', pie);
+      else if (vivo) cel(id, tit, seg(r.t) + ' s', 'vivo', pie);
+      else cel(id, tit, '—', '', pie);
+    }
+    const vm = r ? Math.round(r.vmax) : 0, recV = r && r.rec && r.rec.vmax;
+    cel('exB4', 'VEL. MÁXIMA', vm ? vm + ' km/h' : '—', recV ? 'rec' : vivo ? 'vivo' : vm ? 'hecho' : '', recV ? 'NUEVO RÉCORD' : m.vmax != null ? 'MEJOR ' + m.vmax + ' km/h' : 'SIN MARCA');
   }
-  function guardarCarrera(){
-    const r = EXH.run; if (!r || !r.fin) return; const m = mejores();
-    for (const k of ['t100', 't200', 't400']) if (r[k] != null && (m[k] == null || r[k] < m[k])) m[k] = +r[k].toFixed(2);
-    if (r.vmax && (m.vmax == null || r.vmax > m.vmax)) m.vmax = Math.round(r.vmax);
-    try{ localStorage.setItem(claveBanco(), JSON.stringify(m)); }catch(e){}
+  function marcar(k, val){   // guarda al instante cada marca (menor es mejor, salvo la velocidad máxima)
+    const r = EXH.run, m = EXH.mej, mejor = k === 'vmax' ? (m[k] == null || val > m[k]) : (m[k] == null || val < m[k]);
+    if (mejor){ m[k] = k === 'vmax' ? Math.round(val) : +val.toFixed(2); r.rec[k] = true; guardarMejores(); try{ vibrar(.4, .4, 60); }catch(e){} }
   }
+  function terminarPrueba(){ const r = EXH.run; if (!r || r.fin) return; r.fin = true; if (r.vmax > 40) marcar('vmax', r.vmax); pintarBanco(); }
+  function guardarCarrera(){ terminarPrueba(); }
+  function reiniciarBanco(){ terminarPrueba(); EXH.v = 0; EXH.kmh = 0; EXH.turbo = 1; EXH.run = null; pintarBanco(); }
+  $x('exReset').addEventListener('click', reiniciarBanco);
   // Cada fotograma: velocidad simulada, vibración del vehículo, ruedas, marcador y petardeos
   window.exhibicionFrame = (dt, esMoto) => {
     if (!EXH.on) return;
     // Misma física que en carrera, con las estadísticas reales del vehículo (y sus mejoras)
     const S = EXH.S || statsDe(idActivo()), gas = EXH.gas, quiere = EXH.nitroBtn && EXH.turbo > .02;
-    EXH.nitro = quiere;
+    EXH.nitro = quiere; const kmhAntes = EXH.kmh;
     const obj = quiere ? S.vmax*S.turboVel : gas*S.vmax;
     if (EXH.v < obj) EXH.v = Math.min(obj, EXH.v + (quiere ? S.acel*1.3 : S.acel*(1 - EXH.v/(S.vmax*2))*Math.max(gas, .4))*dt);
     else EXH.v = Math.max(obj, EXH.v - (gas < .02 ? 5 : 9)*dt);
     EXH.turbo = clamp(EXH.turbo + (quiere ? -.28 : .025*S.turbo)*dt, 0, 1);
     EXH.kmh = EXH.v*3.6;
-    // cronómetros: arrancan al acelerar desde parado
+    // cronómetros: arrancan solos al acelerar desde parado y se detienen al soltar; las marcas se guardan al instante
     let r = EXH.run;
-    if (gas && EXH.kmh < 6 && (!r || r.fin)){ if (r && r.fin) guardarCarrera(); r = EXH.run = {t:0, d:0, t100:null, t200:null, t400:null, vmax:0, fin:false}; }
+    if (gas && kmhAntes < 6 && (!r || r.fin)) r = EXH.run = {t:0, d:0, t100:null, t200:null, t400:null, vmax:0, fin:false, rec:{}};
     if (r && !r.fin){
       r.t += dt; r.d += EXH.v*dt; r.vmax = Math.max(r.vmax, EXH.kmh);
-      if (r.t100 == null && EXH.kmh >= 100) r.t100 = r.t; if (r.t200 == null && EXH.kmh >= 200) r.t200 = r.t; if (r.t400 == null && r.d >= 402.3) r.t400 = r.t;
-      if (!gas && EXH.kmh < 3){ r.fin = true; guardarCarrera(); }
-      if (!(EXH.tPint = (EXH.tPint || 0) - dt) || EXH.tPint <= 0){ EXH.tPint = .1; pintarBanco(); }
+      if (r.t100 == null && EXH.kmh >= 100){ r.t100 = r.t; marcar('t100', r.t); }
+      if (r.t200 == null && EXH.kmh >= 200){ r.t200 = r.t; marcar('t200', r.t); }
+      if (r.t400 == null && r.d >= 402.3){ r.t400 = r.t; marcar('t400', r.t); }
+      if (!gas) terminarPrueba();
+      EXH.tPint = (EXH.tPint || 0) - dt; if (EXH.tPint <= 0){ EXH.tPint = .05; pintarBanco(); }
     }
     $x('exNitroB').style.width = (EXH.turbo*100).toFixed(0) + '%';
     const k = clamp(EXH.kmh/150, 0, 1.6), cuerpo = esMoto ? inclina : cocheI;
