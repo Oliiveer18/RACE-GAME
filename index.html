@@ -236,6 +236,38 @@ body.enmenu #mon{visibility:hidden}
 #onApC button{padding:8px 11px;border-radius:14px;background:#2a1d15;border:2px solid #ffffff33;color:#fff;font-weight:900;font-size:13px}
 #onApC button.on{background:var(--acento);color:#241406;border-color:#fff}
 #onApC button:disabled{opacity:.35}
+#gExh{position:absolute;right:10px;top:8px;padding:9px 12px;border-radius:12px;background:#0b0e14cc;border:1px solid #ffffff44;color:#fff;font-weight:900;font-size:12px;letter-spacing:.06em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.exh #gPanel,body.exh #gTop,body.exh #gExh,body.exh #gAyuda{display:none!important}
+body.exh #gVista{top:0;bottom:0;left:0;right:0}
+#exh{position:fixed;inset:0;z-index:37;pointer-events:none;font-family:var(--fuente,inherit)}
+#exh[hidden]{display:none}
+#exh button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.exBarra{position:absolute;left:0;right:0;height:16vh;pointer-events:none}
+.exBarra.arr{top:0;background:linear-gradient(#000d,#0000)}.exBarra.aba{bottom:0;height:30vh;background:linear-gradient(#0000,#000e)}
+#exTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 14px 0}
+#exCerrar,#exFoto{width:46px;height:46px;border-radius:50%;background:#0b0e14cc;border:1px solid #ffffff55;color:#fff;font-size:20px;font-weight:900;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#exNom{flex:1;text-align:center;color:#fff;text-shadow:0 2px 10px #000}
+#exNom b{display:block;font-size:20px;font-style:italic;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+#exNom small{font-size:11px;opacity:.75;font-weight:700;letter-spacing:.08em}
+#exAyuda{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:12px;font-weight:800;color:#fff;opacity:0;text-shadow:0 1px 6px #000}
+#exAyuda.v{animation:gAy 5s ease-out .6s both}
+#exMarc{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;text-shadow:0 2px 10px #000}
+#exKmhB b{font-size:54px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#exKmhB small{font-size:14px;opacity:.7;margin-left:6px;font-weight:800}
+#exRpm{width:min(320px,70vw);height:8px;border-radius:6px;background:#ffffff22;overflow:hidden}
+#exRpm i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#7dff8a,#ffe08a,#ff6a3a)}
+#exRpm i.nitro{background:linear-gradient(90deg,#4aa8ff,#bfe4ff)}
+#exCtl{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:14px;justify-content:center;padding:0 16px}
+#exCtl button{flex:1;max-width:210px;padding:18px 8px;border-radius:22px;border:2px solid #ffffff66;background:linear-gradient(180deg,#2b2f3a,#12141a);color:#fff;box-shadow:0 8px 22px #000a,inset 0 1px 0 #ffffff33}
+#exCtl button b{display:block;font-size:18px;font-weight:900;font-style:italic;letter-spacing:.05em}
+#exCtl button small{display:block;font-size:10px;opacity:.6;font-weight:700;margin-top:2px}
+#exCtl #exGas.on{background:linear-gradient(180deg,#ff8a3a,#c4400f);border-color:#fff;transform:scale(.97)}
+#exCtl #exNitro{background:linear-gradient(180deg,#1f4f8a,#0d2547);border-color:#7fc4ff}
+#exCtl #exNitro.on{background:linear-gradient(180deg,#6fc0ff,#2a78d6);border-color:#fff;box-shadow:0 0 28px #4aa8ff,0 8px 22px #000a;transform:scale(.97)}
+#exFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#exFlash.f{animation:exF .35s ease-out}
+@keyframes exF{0%{opacity:.85}100%{opacity:0}}
+@media (orientation:landscape){#exMarc{bottom:calc(env(safe-area-inset-bottom) + 94px)}#exKmhB b{font-size:40px}#exCtl{justify-content:space-between}#exCtl button{max-width:260px;padding:12px 8px}}
 #ranking{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,9,14,.94);overflow:auto}
 #ranking[hidden]{display:none}
 #ranking .caja{width:min(420px,100%)}
@@ -344,18 +376,25 @@ body.enmenu #mon{visibility:hidden}
 </style>
 <div id="garaje" hidden>
   <div id="gTop"><button id="gCerrar">◀ VOLVER</button><div id="gCab">NIVEL <b id="gNivel">1</b> · 🪙 <b id="gMonedas">0</b><div id="gXp"><i id="gXpb"></i></div></div></div>
-  <div id="gVista"><div id="gAyuda">↔ Arrastra para girar · ✌ Pellizca para zoom · doble toque: reiniciar</div></div>
+  <div id="gVista"><button id="gExh">⛶ PANTALLA COMPLETA</button><div id="gAyuda">↔ Arrastra para girar · ✌ Pellizca para zoom · doble toque: reiniciar</div></div>
   <div id="gPanel">
   <div id="gTabs"><button data-t="coches"><svg viewBox="0 0 20 20"><path d="M2.5 13.5l1.4-4.6A2 2 0 0 1 5.8 7.5h8.4a2 2 0 0 1 1.9 1.4l1.4 4.6M2.5 13.5h15v3h-15z"/><circle cx="6" cy="16.5" r=".6"/><circle cx="14" cy="16.5" r=".6"/></svg><span>Garaje</span></button><button data-t="mejoras"><svg viewBox="0 0 20 20"><path d="M14.5 3a4 4 0 0 0-3.7 5.4L3 16.2 4.8 18l7.8-7.8A4 4 0 0 0 18 6.5l-2.4 2.4-2-.5-.5-2 2.4-2.4A4 4 0 0 0 14.5 3z"/></svg><span>Rendim.</span></button><button data-t="aspecto"><svg viewBox="0 0 20 20"><path d="M10 2.5c3 4 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5 5-9z"/></svg><span>Aspecto</span></button><button data-t="neones"><svg viewBox="0 0 20 20"><path d="M11 2L4 11h5l-1 7 8-10h-5z"/></svg><span>Neones</span></button><button data-t="misiones"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/><circle cx="10" cy="10" r=".8" fill="currentColor"/></svg><span>Misiones</span></button><button data-t="perfil"><svg viewBox="0 0 20 20"><path d="M4 17V9M10 17V3M16 17v-6"/></svg><span>Perfil</span></button></div>
   <div id="gCuerpo"></div>
   <div id="gAviso"></div>
   </div>
 </div>
+<div id="exh" hidden>
+  <div id="exFlash"></div><div class="exBarra arr"></div><div class="exBarra aba"></div>
+  <div id="exTop"><button id="exCerrar" aria-label="Cerrar">✕</button><div id="exNom"></div><button id="exFoto" aria-label="Foto">📷</button></div>
+  <div id="exAyuda">↔ Arrastra para girar · ✌ Pellizca para zoom</div>
+  <div id="exMarc"><div id="exKmhB"><b id="exKmh">0</b><small>km/h</small></div><div id="exRpm"><i id="exRpmB"></i></div></div>
+  <div id="exCtl"><button id="exGas"><b>ACELERAR</b><small>mantén pulsado</small></button><button id="exNitro"><b>🔥 NITRO</b><small>mantén pulsado</small></button></div>
+</div>
 <div id="mon">🪙 <b id="monN">0</b></div>
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v53</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v54</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -412,7 +451,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v53 · 12/12 21:32</div>
+<div id="version">v54 · 12/12 21:37</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2806,7 +2845,7 @@ window.__P = {get GARAJE(){ return GARAJE; }, est:(id)=>est(id), reconstruir:()=
 /* ----- Taller en pantalla: la escena se desplaza para ver el vehículo sobre el panel; arrastra para girarlo ----- */
 let giroTaller = 0, tallerAnt = false;
 function vistaTaller(){
-  const t = !$('garaje').hidden;
+  const t = !$('garaje').hidden && !EXH.on;
   if (t){
     const w = innerWidth, h = innerHeight, hor = w > h;
     camera.setViewOffset(w, h, hor ? w*.26 : 0, hor ? 0 : h*.2, w, h);
@@ -2824,6 +2863,7 @@ function vistaTaller(){
   window.__taller = {get cam(){ return cam; }, get giro(){ return giroTaller; }, dedos};
   const soltarTodo = () => { dedos.clear(); cam.arrastra = 0; };
   v.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('button')) return;   // los botones sobre la vista (pantalla completa) reciben su toque
     if (dedos.size && e.pointerType === 'touch' && !nTocaTaller()) dedos.clear();
     dedos.set(e.pointerId, {x:e.clientX, y:e.clientY, t:performance.now()});
     try{ v.setPointerCapture(e.pointerId); }catch(x){}
@@ -3065,7 +3105,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212213202';
+const BUILD_ID = '20261212213758';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3572,14 +3612,14 @@ function emitir(x, y, z, color, vx, vy, vz, tam, vida, grav = 0){
 function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   const juega = E.jugando && !E.fin && !E.vistaMenu;
   FX.t += dt;
-  const v = E.v, kmh = v*3.6, turbo = !!E.turboOn;
+  const v = E.v, kmh = EXH.on ? EXH.kmh : v*3.6, turbo = !!E.turboOn || (EXH.on && EXH.nitro);
   // 1. Velocidad: rayas radiales, viñeta y golpe de campo de visión
-  FX.fov = suave(FX.fov, juega && turbo ? 1 : 0, turbo ? 5 : 2.5, dt); E.fovT = FX.fov;
-  const vel = juega ? clamp((kmh - 150)/170, 0, 1) : 0;
+  FX.fov = suave(FX.fov, (juega || EXH.on) && turbo ? 1 : 0, turbo ? 5 : 2.5, dt); E.fovT = FX.fov;
+  const vel = juega || EXH.on ? clamp((kmh - 150)/170, 0, 1) : 0;
   FX.rot += dt*(30 + vel*80);
   fxEl.rayas.style.opacity = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
   fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
-  fxEl.vineta.style.opacity = (juega ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
+  fxEl.vineta.style.opacity = (juega || EXH.on ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
   fxEl.vineta.classList.toggle('turbo', FX.fov > .15);
   // 2. Faros: haz sobre el asfalto (más fuerte en túnel y tormenta)
   const e = est(idActivo()), dentroTaller = !$('garaje').hidden;
@@ -3590,7 +3630,7 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
     hazRuta.material.opacity = FX.haz*(.8 + .2*clamp(v/60, 0, 1)); hazRuta.material.color.set(e.fa || '#fff2d0');
     hazRuta.position.set(E.x, .05, -22 + (esMoto ? 0 : 1)); hazRuta.rotation.z = 0;
   }
-  if (!juega) return;
+  if (!juega){ if (EXH.on) exhibicionLlamas(dt, esMoto); return; }
   const ruedasZ = esMoto ? [.55, -.55] : [1.45];
   const anchoR = esMoto ? [0] : [-.72, .72];
   // 3. Humo de neumáticos al frenar fuerte o derrapar
@@ -3799,15 +3839,15 @@ function motor(gas){
   if (!audio) return;
   const ctx = audio.ctx, t = ctx.currentTime;
   if (!audio.mot) audio.mot = crearMotores(ctx);
-  const M = audio.mot, car = E.vehiculo === 'coche', P = car ? GEAR.coche : GEAR.moto, kmh = E.v*3.6;
+  const M = audio.mot, car = E.vehiculo === 'coche', P = car ? GEAR.coche : GEAR.moto, kmh = EXH.on ? EXH.kmh : E.v*3.6;
   if (_tMot && performance.now() - _tMot < 30) return;   // el audio se actualiza a ~30 Hz: se oye igual y gasta la mitad
   const ahora = performance.now(), dt = Math.min(.1, Math.max(.005, (ahora - (_tMot || ahora))/1000)); _tMot = ahora;
-  const activo = !silencio && E.jugando && !E.vistaMenu;
+  const activo = !silencio && ((E.jugando && !E.vistaMenu) || EXH.on);
   M.bus.gain.setTargetAtTime(activo ? .17*AJ.vol*AJ.motor : 0, t, .06);
   // marcha y revoluciones
   let g = 1; while (g < 6 && kmh > P.marchas[g]) g++;
   const lo = P.marchas[g - 1], hi = P.marchas[g], frac = clamp((kmh - lo)/(hi - lo), 0, 1);
-  const turbo = !!E.turboOn;
+  const turbo = !!E.turboOn || (EXH.on && EXH.nitro);
   let obj = P.ral + (P.rojo - P.ral)*(g === 1 ? Math.pow(frac, .8)*.95 : .42 + .55*frac);
   obj *= (gas < .1 && !turbo ? .93 : 1)*(turbo ? 1.04 : 1)*(1 + clamp(E.cab, 0, 1.3)*.06);
   if (g !== MOT.g){
@@ -4136,6 +4176,82 @@ window.__av = {avisar, anunciar};
 function pintarDiag(){ try{ const l = JSON.parse(localStorage.getItem('autopista.diag') || '[]'); $('dgLog').textContent = l.join('\n'); $('dgEst').textContent = l.length ? l.length + ' avisos' : 'sin incidencias'; }catch(e){} }
 $('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
 
+/* ---------- Exhibición: pantalla completa del garaje para lucir el vehículo, acelerarlo y probar el nitro ---------- */
+const EXH = {on:false, gas:0, nitro:false, kmh:0, rpm:0, shake:0, pops:0, tFoto:0};
+{
+  const $x = id => document.getElementById(id), body = document.body;
+  const llamas = (dt, esMoto) => {   // misma llama azul/naranja que en carrera, por el escape del vehículo
+    FX.llamaT -= dt;
+    if (EXH.nitro && FX.llamaT <= 0){
+      FX.llamaT = .02; const kP = .3 + (E.potEsc == null ? .5 : E.potEsc)*.9, xs = esMoto ? [0] : [-.32, .32];
+      for (const dx of xs){
+        const px = E.x + dx, pz = esMoto ? 1.1 : 2.3;
+        emitir(px, esMoto ? .42 : .38, pz, '#4aa8ff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (7 + Math.random()*5)*kP, (.5 + Math.random()*.3)*kP, (.22 + Math.random()*.12)*(.55 + .45*kP));
+        emitir(px, esMoto ? .42 : .38, pz - .05, '#ffd06a', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (5 + Math.random()*4)*kP, .3*kP, .14*(.55 + .45*kP));
+      }
+    }
+  };
+  window.exhibicionLlamas = llamas;
+  function abrir(){
+    if (EXH.on) return;
+    try{ activarSonido(); }catch(e){}
+    EXH.on = true; EXH.gas = 0; EXH.nitro = false; EXH.kmh = 0;
+    body.classList.add('exh'); $x('exh').hidden = false;
+    const c = GARAJE.find(x => x.id === idActivo());
+    $x('exNom').innerHTML = '<b>' + (c ? c.nombre : '') + '</b><small>' + (c ? 'Clase ' + (CLASE_NOM[CLASE[c.id] || 1] || '') + ' · ' + (c.nota || '') : '') + '</small>';
+    cam.zoomT = innerWidth < innerHeight ? .66 : .82; cam.altT = 0; cam.pausa = 0; cam.hold = 0; cam.foco = null;
+    $x('exAyuda').classList.remove('v'); void $x('exAyuda').offsetWidth; $x('exAyuda').classList.add('v');
+  }
+  function cerrar(){
+    if (!EXH.on) return;
+    EXH.on = false; EXH.gas = 0; EXH.nitro = false; EXH.kmh = 0;
+    body.classList.remove('exh'); $x('exh').hidden = true; cam.zoomT = 1;
+    for (const b of ['exGas', 'exNitro']) $x(b).classList.remove('on');
+    try{ inclina.rotation.x = 0; cocheI.rotation.x = 0; cocheI.position.y = 0; inclina.position.y = 0; }catch(e){}
+  }
+  const mantener = (id, f) => {   // botón de mantener: se suelta siempre aunque iOS pierda el "dedo arriba"
+    const b = $x(id); let tid = null;
+    const poner = v => { f(v); b.classList.toggle('on', v); if (!v) tid = null; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); tid = e.pointerId; try{ b.setPointerCapture(e.pointerId); }catch(x){} poner(true); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, e => { if (tid === null || e.pointerId === tid) poner(false); });
+    addEventListener('touchend', e => { if (!e.touches.length) poner(false); }, true);
+    document.addEventListener('visibilitychange', () => poner(false));
+  };
+  mantener('exGas', v => { EXH.gas = v ? 1 : 0; if (!v && EXH.kmh > 90) EXH.pops = 3 + Math.floor(Math.random()*3); });
+  mantener('exNitro', v => { EXH.nitro = v; if (v) EXH.gas = Math.max(EXH.gas, 1); else if (!$x('exGas').classList.contains('on')) EXH.gas = 0; if (v){ try{ ruido(.6, 300, 3600, .17); }catch(e){} } });
+  $x('gExh').addEventListener('click', abrir);
+  $x('exCerrar').addEventListener('click', cerrar);
+  new MutationObserver(() => { if ($x('garaje').hidden) cerrar(); }).observe($x('garaje'), {attributes:true, attributeFilter:['hidden']});
+  $x('exFoto').addEventListener('click', () => {
+    try{
+      renderer.render(scene, camera);
+      renderer.domElement.toBlob(async blob => {
+        if (!blob) return;
+        const f = new File([blob], 'autopista-al-limite.png', {type:'image/png'});
+        $x('exFlash').classList.remove('f'); void $x('exFlash').offsetWidth; $x('exFlash').classList.add('f');
+        try{ if (navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Autopista al Límite'}); return; } }catch(e){ if (e && e.name === 'AbortError') return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'autopista-al-limite.png'; document.body.appendChild(a); a.click(); a.remove();
+      }, 'image/png');
+    }catch(e){}
+  });
+  // Cada fotograma: velocidad simulada, vibración del vehículo, ruedas, marcador y petardeos
+  window.exhibicionFrame = (dt, esMoto) => {
+    if (!EXH.on) return;
+    const objetivo = EXH.nitro ? 290 : EXH.gas ? 150 : 0;
+    EXH.kmh = suave(EXH.kmh, objetivo, objetivo > EXH.kmh ? (EXH.nitro ? 1.1 : .7) : 1.4, dt);
+    const k = clamp(EXH.kmh/150, 0, 1.6), cuerpo = esMoto ? inclina : cocheI;
+    EXH.shake = suave(EXH.shake, (EXH.gas ? .35 + k*.5 : .08), 8, dt);
+    cuerpo.rotation.x = -(EXH.gas ? .018 + (EXH.nitro ? .014 : 0) : 0) + (Math.random() - .5)*.004*EXH.shake;
+    cuerpo.position.y = (Math.random() - .5)*.006*EXH.shake*(1 + k);
+    if (esMoto) for (const r of ruedas) r.rotation.x -= EXH.kmh/3.6*dt/.35;
+    $x('exKmh').textContent = Math.round(EXH.kmh);
+    const w = clamp(EXH.kmh/290*100, 0, 100); $x('exRpmB').style.width = w + '%'; $x('exRpmB').classList.toggle('nitro', EXH.nitro);
+    if (EXH.pops > 0 && Math.random() < .35){ EXH.pops--; try{ estallar(E.x + (esMoto ? 0 : (Math.random() < .5 ? -.32 : .32)), .4, esMoto ? 1.1 : 2.3, 3, ['#ff9a3a', '#ffe9a8'], 3.5, .22, .25, 2); ruido(.05, 2200, 600, .06); }catch(e){} }
+    camera.fov += 0;   // el golpe de campo de visión del nitro lo aplica efectosCarrera
+  };
+}
+window.__exh = EXH;
+
 /* ---------- Bucle ---------- */
 const CAMARAS = {moto:[{y:1.95, z:3.6, ay:1.0}, {y:3.2, z:6.2, ay:.95}, {y:1.75, z:1.5, ay:1.35}],
                  coche:[null, {y:2.8, z:6.8, ay:1.1}, {y:.95, z:-2.3, ay:.95}, {y:1.9, z:4.7, ay:.85}]};
@@ -4392,7 +4508,7 @@ function dibujar(dt, s, real){
   }
   $('turbo').style.width = (E.turbo*100) + '%'; $('tTurbo').style.setProperty('--p', (E.turbo*100) + '%');
   dibujarEspejo(camX);
-  animarLuces(); vistaTaller(); efectosCarrera(dt, esMoto, fpMoto, cabinaOn);
+  animarLuces(); vistaTaller(); efectosCarrera(dt, esMoto, fpMoto, cabinaOn); exhibicionFrame(dt, esMoto);
   const ee = est(idActivo());
   if (ee.fl && E.jugando && !E.fin && (E.turboOn || E.popFlama)) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .12 + .14*(E.potEsc || .3), .2 + .16*(E.potEsc || .3), 0);
   E.popFlama = false;
@@ -4458,7 +4574,7 @@ renderer.setAnimationLoop(ahora => {
   moverContrarios(E.jugando || E.caida > 0 ? dt : 0, E.zona !== 1 && !E.vistaMenu);
   redTick(real);
   dibujar(dt, s, real);
-  motor(s.gas);
+  motor(EXH.on ? EXH.gas : s.gas);
 });
 window.__juego = E; window.__coches = coches; window.__r = renderer; window.__scene = scene;
 
