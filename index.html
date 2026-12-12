@@ -530,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v62 · 12/12 22:17</div>
+<div id="version">v63 · 12/12 22:25</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -3270,7 +3270,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212221728';
+const BUILD_ID = '20261212222518';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -4364,19 +4364,22 @@ const EXH = {on:false, gas:0, nitro:false, nitroBtn:false, kmh:0, v:0, turbo:1, 
   const llamas = (dt, esMoto) => {   // llama de nitro por los escapes reales del vehículo: núcleo blanco, llama azul y borde naranja
     FX.llamaT -= dt;
     if (EXH.nitro && FX.llamaT <= 0){
-      FX.llamaT = .016; const kP = .3 + (E.potEsc == null ? .5 : E.potEsc)*.9;
+      FX.llamaT = .016; const lotes = clamp(Math.round(dt/.016), 1, 5);
+      for (let q = 0; q < lotes; q++){ const kP = .3 + (E.potEsc == null ? .5 : E.potEsc)*.9;
       const pts = esMoto ? (ESC_MOTO || [[.2, .46, .9]]) : (ESC_CARRO ? ESC_CARRO.xs.map(x => [x, ESC_CARRO.y, ESC_CARRO.z]) : [[-.32, .38, 2.3], [.32, .38, 2.3]]);
       const kk = !esMoto && ESC_CARRO ? ESC_CARRO.k : 1, ang = EXH.v/(EXH.S ? EXH.S.vmax : 80);
       for (const [dx, py, pz] of pts){
-        const px = E.x + dx, L = (1 + ang*.35)*kP;
-        emitir(px, py, pz, '#2f7dff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (9 + Math.random()*6)*L, (.55 + .3*Math.random())*kP*kk, (.24 + .14*Math.random())*(.6 + .4*kP));
-        emitir(px, py, pz - .03, '#8fd0ff', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (7 + Math.random()*5)*L, .42*kP*kk, .18*(.6 + .4*kP));
-        emitir(px, py, pz - .05, '#ffffff', 0, 0, (5 + Math.random()*3)*L, .22*kP*kk, .12*(.6 + .4*kP));
-        if (Math.random() < .35) emitir(px, py, pz + .1, '#ffb347', (Math.random() - .5)*1.4, (Math.random() - .2)*1.2, (3 + Math.random()*4)*L, .16*kP, .35);   // chispas
+        const px = dx, L = (1 + ang*.35)*kP;
+        emitir(px, py, pz, '#2f7dff', (Math.random() - .5)*.5, (Math.random() - .5)*.3, (9 + Math.random()*6)*L, (.55 + .3*Math.random())*kP*kk*2.6, (.24 + .14*Math.random())*(.6 + .4*kP));
+        emitir(px, py, pz - .03, '#8fd0ff', (Math.random() - .5)*.3, (Math.random() - .5)*.2, (7 + Math.random()*5)*L, .42*kP*kk*2.6, .18*(.6 + .4*kP));
+        emitir(px, py, pz - .05, '#ffffff', 0, 0, (5 + Math.random()*3)*L, .22*kP*kk*2.6, .12*(.6 + .4*kP));
+        if (Math.random() < .35) emitir(px, py, pz + .1, '#ffb347', (Math.random() - .5)*1.4, (Math.random() - .2)*1.2, (3 + Math.random()*4)*L, .16*kP*2.6, .35);   // chispas
+      }
       }
     }
   };
   window.exhibicionLlamas = llamas;
+  particulas.forEach(p => p.m.layers.enable(CAPA_SALA));   // en el garaje la cámara solo dibuja la capa de la sala: sin esto las llamas no se veían
   function abrir(){
     if (EXH.on) return;
     try{ activarSonido(); }catch(e){}
