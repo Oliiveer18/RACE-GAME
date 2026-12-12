@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v27</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v28</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v27 · 12/12 00:29</div>
+<div id="version">v28 · 12/12 00:31</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1874,6 +1874,11 @@ function cargarPeer(){
   });
 }
 const nuevoPeer = (id) => new (window.__PeerFalso || window.Peer)(id, {config:{iceServers:ICE, iceCandidatePoolSize:4}, debug:0});
+function enviarRapido(m){
+  const d = NET.rapido;
+  if (d && d.readyState === 'open'){ try{ d.send(JSON.stringify(m)); return; }catch(e){} }
+  enviar(m);
+}
 function enviar(m){ try{ if (NET.conn && NET.conn.open) NET.conn.send(m); }catch(e){} }
 
 async function crearSala(){
@@ -1920,6 +1925,23 @@ function engancharConexion(c, antesDeAbrir){
     const infoCon = (c instanceof ConnRelay ? 'vía reserva' : 'directo') + ' · ' + ((performance.now() - (NET.tIni || performance.now()))/1000).toFixed(1) + ' s';
     // PeerJS cierra la conexión en cuanto el estado ICE pasa a "disconnected", que suele ser un bache pasajero (móvil en segundo plano, wifi): lo toleramos 12 s
     const pc = c.peerConnection;
+    NET.via = c instanceof ConnRelay ? 'reserva' : '…'; NET.rapido = null;
+    if (pc){
+      // Canal extra "sin esperas" (no ordenado, sin reenvíos) solo para posición y tráfico: un paquete perdido no frena a los siguientes.
+      // Se crea "negociado" en los dos lados (sin eventos ni renegociación); si el otro no lo tiene, se sigue usando el canal normal.
+      try{
+        const dc = pc.createDataChannel('rapido', {negotiated:true, id:7, ordered:false, maxRetransmits:0});
+        dc.onopen = () => { NET.rapido = dc; };
+        dc.onclose = () => { if (NET.rapido === dc) NET.rapido = null; };
+        dc.onmessage = (ev) => { try{ recibir(JSON.parse(ev.data)); }catch(e){} };
+      }catch(e){}
+      // ¿Va directo o por un servidor de relevo? (el relevo suma mucho ping)
+      setTimeout(async () => { try{
+        const st = await pc.getStats(); let par = null;
+        st.forEach(r => { if (r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) par = r; });
+        if (par){ const l = st.get(par.localCandidateId), q = st.get(par.remoteCandidateId); NET.via = ((l && l.candidateType) === 'relay' || (q && q.candidateType) === 'relay') ? 'relevo TURN' : 'directo'; }
+      }catch(e){} }, 2500);
+    }
     if (pc){
       pc.oniceconnectionstatechange = () => {
         NET.ice = pc.iceConnectionState; clearTimeout(NET.tIce);
@@ -1958,7 +1980,7 @@ function perdida(motivo){
   }
   NET.motivo = typeof motivo === 'string' ? motivo : 'cierre';
   clearInterval(NET.latido); clearTimeout(NET.tIce);
-  NET.conn = null; NET.relayConn = null; NET.rival.activo = false;
+  NET.conn = null; NET.relayConn = null; NET.rapido = null; NET.rival.activo = false;
   if (NET.rival.mesh) NET.rival.mesh.visible = false;
   const enCarrera = NET.carrera;
   NET.carrera = false; E.jugando = false;
@@ -2066,11 +2088,12 @@ function comenzarCarrera(){
   proximoRival = 20;
   $('rect').textContent = 'CARRERA · ' + NET.meta/1000 + ' KM'; $('marcador').classList.remove('casi', 'record');
   const cuenta = [['3','prepárate'], ['2',''], ['1',''], ['¡YA!','mantén acelerar']];
+  const ajuste = NET.rol === 'invitado' ? clamp((NET.ping || 0)/2, 0, 500) : 0;
   cuenta.forEach(([t, sub], i) => setTimeout(() => {
     if (!NET.carrera) return;
     avisar(t, sub, i === 3 ? '#7dff8a' : '#ffe08a');
     if (i === 3){ NET.t0 = performance.now(); NET.maxV = 0; NET.choques = 0; NET.resRival = null; NET.resYo = null; jugar(); }
-  }, 600 + i*900));
+  }, 600 + i*900 - ajuste));
 }
 function empezarCarrera(){
   if (NET.rol !== 'anfitrion' || !NET.conn) return;
@@ -2145,7 +2168,7 @@ function salirOnline(silencio){
   const c = NET.conn, p = NET.peer;
   clearInterval(NET.latido); clearTimeout(NET.tIce); clearInterval(NET.tUnir); clearInterval(NET.tGo); NET.creando = false;
   try{ if (NET.mqtt) NET.mqtt.end(true); }catch(e){}
-  NET.mqtt = null; NET.relayConn = null; NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
+  NET.mqtt = null; NET.relayConn = null; NET.rapido = null; NET.conn = null; NET.peer = null; NET.rol = null; NET.carrera = false; NET.terminado = false; NET.rival.activo = false;
   try{ if (c) c.close(); }catch(e){}
   try{ if (p) p.destroy(); }catch(e){}
   if (NET.rival.mesh) NET.rival.mesh.visible = false;
@@ -2175,14 +2198,14 @@ function redTick(dt){
   if (!NET.carrera) return;
   if (E.jugando) NET.maxV = Math.max(NET.maxV || 0, E.v);
   NET.tEstado -= dt;
-  if (NET.tEstado <= 0){ NET.tEstado = .05; enviar({k:'e', s:+E.dist.toFixed(1), x:+E.x.toFixed(2), v:+E.v.toFixed(1), f:E.fin ? 1 : 0, t:E.turboOn ? 1 : 0, c:+Math.max(0, E.cab || 0).toFixed(2), b:(E.frenoAct || 0) > .4 ? 1 : 0}); }
+  if (NET.tEstado <= 0){ NET.tEstado = .05; enviarRapido({k:'e', s:+E.dist.toFixed(1), x:+E.x.toFixed(2), v:+E.v.toFixed(1), f:E.fin ? 1 : 0, t:E.turboOn ? 1 : 0, c:+Math.max(0, E.cab || 0).toFixed(2), b:(E.frenoAct || 0) > .4 ? 1 : 0}); }
   if (NET.rol === 'anfitrion'){
     NET.tTrafico -= dt;
     if (NET.tTrafico <= 0){
       NET.tTrafico = .08;
       const a = [];
       for (const c of coches) if (c.s > r.s - 130 && c.s < r.s + 420) a.push([c.id, TIPOS_LISTA.indexOf(c.tipo), c.ci, c.ri, c.carril, +c.x.toFixed(2), +c.s.toFixed(1), +c.v.toFixed(2), +c.off.toFixed(2)]);
-      enviar({k:'t', a});
+      enviarRapido({k:'t', a});
     }
   }
   if (!NET.terminado && !NET.llegue && E.jugando && E.dist >= NET.meta) llegarMeta();
@@ -2193,7 +2216,7 @@ function redTick(dt){
   $('rvTxt').style.color = delante ? '#9dffa9' : '#ff9d8a';
   if (NET.llegue) $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(3) + ' s · esperando a tu amigo…'; else if (r.llego) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta';
   const ping = Math.round(NET.ping || 0), pc = ping < 90 ? '#9dffa9' : ping < 180 ? '#ffe08a' : '#ff9d8a';
-  $('rvInfo').innerHTML = (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span> · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m';
+  $('rvInfo').innerHTML = (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span>' + (NET.via ? ' <span style="opacity:.7">' + NET.via + (NET.rapido ? ' ⚡' : '') + '</span>' : '') + ' · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m';
   $('rvYo').style.left = clamp(E.dist/NET.meta*100, 0, 100) + '%'; $('rvEl').style.left = clamp(r.s/NET.meta*100, 0, 100) + '%';
   $('recf').style.width = clamp(E.dist/NET.meta*100, 0, 100) + '%';
   const mudo = performance.now() - NET.ultimoMsg;
@@ -2665,7 +2688,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212002902';
+const BUILD_ID = '20261212003130';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
