@@ -22,3 +22,8 @@ node tests/estabilidad.cjs
 
 Si hay versión disponible, se aplica manualmente desde el menú. Al publicar una
 versión, actualizar juntos `BUILD_ID` en `index.html` y `b` en `version.json`.
+
+En iPhone/iPad se usa un perfil WebGL de menor consumo: resolución fija por
+tamaño de pantalla, reflejos precalculados ligeros y sin precarga simultánea de
+shaders. El nitro y la física no cambian. Para probarlo en otros dispositivos
+añade `?modo=estable`; para aislar el sonido en un diagnóstico, añade `audio=0`.

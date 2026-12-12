@@ -38,6 +38,11 @@ async function main() {
         await p.evaluate(() => { __juego.inv = 120; });
         await p.locator('#jugar').tap();
         assert.equal(await p.evaluate(() => __juego.vehiculo), vehiculo);
+        const buffer = await p.evaluate(() => {
+          const g = __r.getContext();
+          return {w:g.drawingBufferWidth,h:g.drawingBufferHeight,aa:g.getContextAttributes().antialias,estable:window.__perfilGPU?.estable,tope:window.__perfilGPU?.topePixeles};
+        });
+        assert.ok(buffer.estable && !buffer.aa && buffer.w*buffer.h <= buffer.tope);
         await p.keyboard.down('ArrowUp');
         versionLista();
         await p.waitForFunction(() => !document.getElementById('aplicarVersion').hidden);
@@ -45,6 +50,8 @@ async function main() {
         assert.equal(new URL(p.url()).searchParams.has('v'), false);
         assert.equal(await p.evaluate(() => __juego.jugando), true);
         assert.equal(await p.locator('#aplicarVersion').isVisible(), false);
+        assert.deepEqual(await p.evaluate(() => [__r.domElement.width,__r.domElement.height]),[buffer.w,buffer.h]);
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('autopista.vivo')).perfil),'estable');
         await p.keyboard.up('ArrowUp');
 
         if (vehiculo === 'coche') {
