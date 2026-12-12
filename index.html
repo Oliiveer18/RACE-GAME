@@ -535,7 +535,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v66 · compatibilidad móvil</div>
+<div id="version">v67 · estabilidad</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -696,13 +696,9 @@ const suave = (a,b,k,dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 
 
 /* ---------- Escena: low-poly con bruma ---------- */
-const paramsJuego = new URLSearchParams(location.search);
-const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const perfilEstable = ios || paramsJuego.get('modo') === 'estable';
-const topePixeles = 475000;
-const dprBase = perfilEstable ? 1 : Math.min(devicePixelRatio, 1.5);
-const renderer = new THREE.WebGLRenderer({canvas:$('c'), antialias:!perfilEstable, stencil:!perfilEstable, powerPreference:perfilEstable ? 'default' : 'high-performance'});
-let calidad = dprBase;
+const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const renderer = new THREE.WebGLRenderer({canvas:$('c'), antialias:true, powerPreference:'high-performance'});
+let calidad = Math.min(devicePixelRatio, 1.5);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x9d7358, 16, 270);
 const camera = new THREE.PerspectiveCamera(65, 1, .08, 900);
@@ -1769,7 +1765,7 @@ mallaCab([
   [caja(3.4,.1,.5), '#2a2438', 0,.7,-.7],
   [cable(V(-1.3,-.08,-1.0), V(-1.1,.62,-.45), .06), '#201a17', 0,0,0], [cable(V(1.3,-.08,-1.0), V(1.1,.62,-.45), .06), '#201a17', 0,0,0],
 ], cabAlta);
-const espejoRT = new THREE.WebGLRenderTarget(perfilEstable ? 160 : 256, perfilEstable ? 48 : 76); espejoRT.texture.colorSpace = THREE.LinearSRGBColorSpace;
+const espejoRT = new THREE.WebGLRenderTarget(256, 76); espejoRT.texture.colorSpace = THREE.LinearSRGBColorSpace;
 espejoRT.texture.wrapS = THREE.RepeatWrapping; espejoRT.texture.repeat.x = -1;
 const espejoCam = new THREE.PerspectiveCamera(42, 256/76, .3, 420);
 const espejo = new THREE.Group(); espejo.position.set(0,.45,-.62); cabAlta.add(espejo);
@@ -1817,7 +1813,7 @@ let ultimoEspejo = -Infinity;
 function dibujarEspejo(camX){
   if (!(cabina.visible || cm.visible)){ ultimoEspejo = -Infinity; return; }
   const ahora = performance.now();
-  if (ahora - ultimoEspejo < (perfilEstable ? 120 : calidad <= 1.25 ? 66 : 50)) return;
+  if (ahora - ultimoEspejo < (calidad <= 1.25 ? 66 : 50)) return;
   ultimoEspejo = ahora;
   espejoCam.position.set(camX, 1.3, .2);
   espejoCam.lookAt(camX - uCurva.value*0, 1.1, 40);
@@ -3083,7 +3079,7 @@ function vistaTaller(){
 const CAL_NOMBRE = ['Auto', 'Alta', 'Media', 'Baja'];
 function aplicarCalidad(){
   const techo = [Math.min(devicePixelRatio, 1.5), Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.25), 1][AJ.cal | 0];
-  calidad = perfilEstable ? dprBase : techo; ajustar();
+  calidad = techo; ajustar();
 }
 function iniciarAjustes(){
   const guardar = () => { try{ localStorage.setItem('autopista.ajustes', JSON.stringify(AJ)); }catch(e){} };
@@ -3096,12 +3092,9 @@ function iniciarAjustes(){
   lig('ajVol', 'vol'); lig('ajMotor', 'motor'); lig('ajFx', 'fx'); lig('ajSens', 'sens');
   const vib = $('ajVib'), pv = () => { vib.classList.toggle('on', !!AJ.vib); vib.textContent = AJ.vib ? 'ACTIVADA' : 'DESACTIVADA'; };
   pv(); vib.addEventListener('click', () => { AJ.vib = AJ.vib ? 0 : 1; pv(); guardar(); if (AJ.vib) vibrar(.6, .6, 120); });
-  const pc = () => {
-    document.querySelectorAll('#ajCal button').forEach(b => { b.disabled = perfilEstable; b.classList.toggle('on', +b.dataset.c === (perfilEstable ? 0 : (AJ.cal | 0))); });
-    $('ajCalT').textContent = perfilEstable ? 'Estable (móvil)' : (CAL_NOMBRE[AJ.cal | 0] || 'Auto');
-  };
+  const pc = () => { document.querySelectorAll('#ajCal button').forEach(b => b.classList.toggle('on', +b.dataset.c === (AJ.cal | 0))); $('ajCalT').textContent = CAL_NOMBRE[AJ.cal | 0]; };
   pc(); document.querySelectorAll('#ajCal button').forEach(b => b.addEventListener('click', () => { AJ.cal = +b.dataset.c; guardar(); pc(); aplicarCalidad(); }));
-  if (!perfilEstable && [1,2,3].includes(AJ.cal)) calidad = Math.min(devicePixelRatio, [1.5, 2, 1.25, 1][AJ.cal]);
+  if (AJ.cal){ calidad = Math.min(devicePixelRatio, [1.5, 2, 1.25, 1][AJ.cal]); }
   const asb = $('ajAsist'), pas = () => { asb.classList.toggle('on', AJ.asist !== 0); asb.textContent = AJ.asist !== 0 ? 'ACTIVADO' : 'DESACTIVADO'; };
   pas(); asb.addEventListener('click', () => { AJ.asist = AJ.asist === 0 ? 1 : 0; pas(); guardar(); });
   $('bAjustes').addEventListener('click', () => { activarSonido(); $('ajustes').hidden = false; });
@@ -3317,7 +3310,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
-const BUILD_ID = '20261212224630';
+const BUILD_ID = '20261212224900';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3674,7 +3667,7 @@ function salaFrame(dt, enT){
   if (enT !== salaActiva){
     salaActiva = enT;
     if (enT){
-      if (!envEst){ envEst = entornoTaller(); }
+      if (!envEst){ envEst = pmrem.fromScene(entEstudio, 0, .1, 200); }
       luzGuard = {sol:luzSol.position.clone(), rel:luzRelleno.position.clone(), solC:luzSol.color.clone(), relC:luzRelleno.color.clone()};
       salaSucia = true; giroTaller = 0;
     } else {
@@ -3750,7 +3743,7 @@ function miniatura(id){
   if (miniCache[clave]) return miniCache[clave];
   const W = 260, H = 164;
   if (!miniRT){
-    miniRT = new THREE.WebGLRenderTarget(W, H, {samples:perfilEstable ? 0 : 4}); miniRT.texture.colorSpace = THREE.SRGBColorSpace;
+    miniRT = new THREE.WebGLRenderTarget(W, H, {samples:4}); miniRT.texture.colorSpace = THREE.SRGBColorSpace;
     miniScene = new THREE.Scene();
     miniScene.add(new THREE.HemisphereLight(0xcfd8ff, 0x15151c, 1.2));
     const k = new THREE.DirectionalLight(0xfff1de, 2.8); k.position.set(-6, 8, 2); miniScene.add(k);
@@ -3886,39 +3879,32 @@ const HAZ_ZONA = [.10, .55, .12, .5];
 const sua = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x*x*(3 - 2*x); };
 const mixN = (a, b, t) => a + (b - a)*t;
 
-// Entornos de reflejo precalculados por escenario: cambiarlos es instantáneo (sin recalcular nada durante la carrera)
+// Mismos reflejos y resolución. En iOS solo se retienen el escenario actual y el siguiente.
 const ENVZ = [];
-function entornoLigero(colores, brillo){
-  const t = lienzo(128, 64, (g) => {
-    const grad = g.createLinearGradient(0, 0, 0, 64);
-    grad.addColorStop(0, '#' + new THREE.Color(colores[0]).getHexString());
-    grad.addColorStop(.48, '#' + new THREE.Color(colores[1]).getHexString());
-    grad.addColorStop(1, '#' + new THREE.Color(colores[2]).getHexString());
-    g.fillStyle = grad; g.fillRect(0, 0, 128, 64);
-    if (brillo > 0){
-      const sol = g.createRadialGradient(36, 27, 0, 36, 27, 13);
-      sol.addColorStop(0, 'rgba(255,244,218,' + clamp(brillo, 0, 1) + ')'); sol.addColorStop(1, 'rgba(255,177,106,0)');
-      g.fillStyle = sol; g.fillRect(0, 0, 128, 64);
-    }
-  });
-  t.mapping = THREE.EquirectangularReflectionMapping;
-  try{ return pmrem.fromEquirectangular(t); }finally{ t.dispose(); }
-}
-function entornoTaller(){
-  return perfilEstable ? entornoLigero([0x22253a, 0x4a5066, 0x10111a], .8) : pmrem.fromScene(entEstudio, 0, .1, 200);
-}
-function construirEntornos(){
-  const g = {a:uC.arriba.value.clone(), m:uC.medio.value.clone(), b:uC.bajo.value.clone(), br:uC.brillo.value};
+function texturaZona(i){
+  if (ENVZ[i]) return ENVZ[i];
+  const z = ZONAS[i];
+  const g = {a:uC.arriba.value.clone(), m:uC.medio.value.clone(), b:uC.bajo.value.clone(), br:uC.brillo.value, r:uC.rayo.value};
   try{
-    ZONAS.forEach((z, i) => {
-      uC.arriba.value.set(z.cielo[0]); uC.medio.value.set(z.cielo[1]); uC.bajo.value.set(z.cielo[2]); uC.brillo.value = z.brillo;
-      ENVZ[i]?.dispose(); ENVZ[i] = perfilEstable ? entornoLigero(z.cielo, z.brillo) : pmrem.fromScene(entorno, 0, .1, 1000);
-    });
-  }finally{ uC.arriba.value.copy(g.a); uC.medio.value.copy(g.m); uC.bajo.value.copy(g.b); uC.brillo.value = g.br; }
+    uC.arriba.value.set(z.cielo[0]); uC.medio.value.set(z.cielo[1]); uC.bajo.value.set(z.cielo[2]); uC.brillo.value = z.brillo; uC.rayo.value = 0;
+    return ENVZ[i] = pmrem.fromScene(entorno, 0, .1, 1000);
+  }finally{ uC.arriba.value.copy(g.a); uC.medio.value.copy(g.m); uC.bajo.value.copy(g.b); uC.brillo.value = g.br; uC.rayo.value = g.r; }
+}
+function construirEntornos(i = 0){
+  ENVZ.forEach(t => t?.dispose()); ENVZ.length = 0;
+  if (esIOS) texturaZona(i); else ZONAS.forEach((_, k) => texturaZona(k));
 }
 construirEntornos();
 actualizarEntorno = () => {};
-function envDeZona(i){ envRT = ENVZ[i]; if (typeof salaActiva === 'undefined' || !salaActiva) conEntorno.forEach(m => { m.envMap = ENVZ[i].texture; }); }
+function envDeZona(i){
+  if (esIOS) ENVZ.forEach((t,k) => { if (t && k !== i) { t.dispose(); ENVZ[k] = null; } });
+  envRT = texturaZona(i);
+  if (!salaActiva) conEntorno.forEach(m => { m.envMap = envRT.texture; });
+}
+function precalentarSiguiente(zona, distancia){
+  if (!esIOS || !E.jugando || document.hidden || distancia % LARGO_ZONA < LARGO_ZONA - 200) return;
+  texturaZona((zona + 1) % ZONAS.length);
+}
 
 // Paso cubierto: se coloca en cada frontera de escenario. Se entra por un portal, se cambia el decorado dentro (tapado) y se sale a la luz.
 const PASO_L = 72, PASO_X = 10.4, PASO_H = 6.6;
@@ -3983,7 +3969,6 @@ let audio = null, silencio = false;
 function activarSonido(){
   try{
     if (!audio){
-      if (paramsJuego.get('audio') === '0') return;
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const g = ctx.createGain(), f = ctx.createBiquadFilter();
       f.type = 'lowpass'; g.gain.value = 0; f.connect(g); g.connect(ctx.destination);
@@ -4390,9 +4375,9 @@ function fijarOffset(si){ if (si === offsetActivo) return; offsetActivo = si; aj
 function ajustar(){
   const w = $('app').clientWidth, h = $('app').clientHeight;
   if (!w || !h) return;
-  const dpr = perfilEstable ? Math.min(calidad, Math.sqrt(topePixeles/(w*h))) : calidad;
-  const rw = Math.floor(w*dpr), rh = Math.floor(h*dpr);
-  if (renderer.domElement.width !== rw || renderer.domElement.height !== rh || renderer.getPixelRatio() !== dpr) renderer.setDrawingBufferSize(w, h, dpr);
+  if (renderer.domElement.width !== Math.floor(w*calidad) || renderer.domElement.height !== Math.floor(h*calidad) || renderer.getPixelRatio() !== calidad){
+    renderer.setDrawingBufferSize(w, h, calidad); // un único cambio de backbuffer, no setPixelRatio seguido de setSize
+  }
   camera.aspect = w / h;
   if (w < h && offsetActivo) camera.setViewOffset(w, h, 0, h*.05, w, h); else camera.clearViewOffset();   // el vehículo queda por encima de los comentarios
   camera.updateProjectionMatrix();
@@ -4435,8 +4420,8 @@ renderer.domElement.addEventListener('webglcontextlost', e => {
 });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   try{
-    pmrem.dispose(); pmrem = new THREE.PMREMGenerator(renderer); construirEntornos(); envDeZona(E.zona);
-    if (envEst){ envEst.dispose(); envEst = entornoTaller(); ticTrav = 0; }
+    pmrem.dispose(); pmrem = new THREE.PMREMGenerator(renderer); construirEntornos(E.zona); envDeZona(E.zona);
+    if (envEst){ envEst.dispose(); envEst = pmrem.fromScene(entEstudio, 0, .1, 200); ticTrav = 0; }
     ajustar();
     if (E.jugando && !NET.carrera) E.inv = Math.max(E.inv || 0, 3);
     clearTimeout(tGraficos); graficosInterrumpidos = false; cartelGraficos.hidden = true;
@@ -4460,12 +4445,12 @@ let registrarCarga = () => {};
   try{
     const ant = JSON.parse(localStorage.getItem(K) || 'null');
     if (ant && ant.e !== 'cerrado' && ant.e !== 'menú' && Date.now() - ant.t < 600000){
-      const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada' + (ant.geo == null ? '' : ' · G:' + ant.geo + ' T:' + ant.tex + ' DPR:' + ant.q + ' D:' + ant.calls + (ant.perfil ? ' · ' + ant.perfil + ' ' + ant.w + '×' + ant.h : ''));
+      const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada' + (ant.geo == null ? '' : ' · G:' + ant.geo + ' T:' + ant.tex + ' DPR:' + ant.q + ' D:' + ant.calls);
       dgLog(msg); localStorage.setItem('autopista.ultimaCaida', msg);
     }
   }catch(e){}
   if (typeof renderer !== 'undefined') renderer.domElement.addEventListener('webglcontextlost', () => dgLog('WEBGL: contexto gráfico perdido'));
-  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, perfil:perfilEstable ? 'estable' : 'normal', w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls})); }catch(x){} };
+  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls})); }catch(x){} };
   registrarCarga = latido;
   setInterval(() => latido(), 1500); latido();
   addEventListener('pagehide', () => latido('cerrado'));
@@ -4691,6 +4676,7 @@ function dibujar(dt, s, real){
 
   // Cambio de escenario: ocurre dentro del paso cubierto; cielo, niebla y luz se mezclan de forma continua con la distancia
   const zona = Math.floor(d / LARGO_ZONA) % ZONAS.length;
+  if (zona === E.zona) precalentarSiguiente(zona, d);
   if (zona !== E.zona && !E.fin){
     ponerZona(zona); E.anunciarEn = d + 40; E.anunciarTxt = ZONAS[zona].nombre; ruido(.9, 900, 160, .09);
   }
@@ -4856,16 +4842,14 @@ function dibujar(dt, s, real){
     $('cabt').textContent = E.tCab.toFixed(1) + ' s';
   }
   $('turbo').style.width = (E.turbo*100) + '%'; $('tTurbo').style.setProperty('--p', (E.turbo*100) + '%');
-  const pintar = !perfilEstable || performance.now() - ultimoRenderGPU >= 31;
-  if (pintar) dibujarEspejo(camX);
+  dibujarEspejo(camX);
   animarLuces(); vistaTaller(); efectosCarrera(dt, esMoto, fpMoto, cabinaOn); exhibicionFrame(dt, esMoto);
   const ee = est(idActivo());
   if (ee.fl && E.jugando && !E.fin && (E.turboOn || E.popFlama)) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .12 + .14*(E.potEsc || .3), .2 + .16*(E.potEsc || .3), 0);
   E.popFlama = false;
-  if (pintar){ ultimoRenderGPU = performance.now(); renderer.render(scene, camera); }
+  renderer.render(scene, camera);
 }
 
-let ultimoRenderGPU = -Infinity;
 reiniciar();
 actualizarEntorno();
 let s = {gas:0, turbo:false, f:.2};
@@ -4875,7 +4859,7 @@ function setH(id, v){ if (_sh[id] !== v){ _sh[id] = v; $(id).innerHTML = v; } }
 function setS(id, p, v){ const k = id + p; if (_ss[k] !== v){ _ss[k] = v; $(id).style[p] = v; } }
 function setT(id, v){ if (_tc[id] !== v){ _tc[id] = v; $(id).textContent = v; } }
 let cuadros = 0, reloj = 0, resEstable = 0, resUltSubida = -1e9, resLimite = 9;
-if (!perfilEstable){ // Precompila todos los shaders de golpe (también los de objetos ocultos: lluvia, faros, llamas…) para que no haya tirones al aparecer por primera vez
+if (!esIOS){ // En iOS no compilar simultáneamente shaders de objetos ocultos al arrancar (también los de objetos ocultos: lluvia, faros, llamas…) para que no haya tirones al aparecer por primera vez
   const ocultos = []; scene.traverse(o => { if (!o.visible) ocultos.push(o); });
   for (const o of ocultos) o.visible = true;
   try{ renderer.compile(scene, camera); }catch(e){}
@@ -4886,7 +4870,7 @@ renderer.setAnimationLoop(ahora => {
   // Si el móvil no llega (por ejemplo, mientras emite), baja un poco la resolución
   const bruto = (ahora - ultimo)/1000; ultimo = ahora;
   if (graficosInterrumpidos || (document.hidden && !NET.carrera)){ cuadros = 0; reloj = 0; return; }
-  if (!perfilEstable && E.jugando && bruto > 0 && bruto < 1){
+  if (E.jugando && bruto > 0 && bruto < 1){
     cuadros++; reloj += bruto;
     if (reloj > 2){
       // Resolución dinámica: baja en cuanto no llega a 60 y vuelve a subir sola cuando hay margen (nunca pierde calidad de forma permanente)
@@ -4928,7 +4912,7 @@ renderer.setAnimationLoop(ahora => {
   dibujar(dt, s, real);
   motor(EXH.on ? EXH.gas : s.gas);
 });
-window.__perfilGPU = {estable:perfilEstable, topePixeles, get renderizado(){ return ultimoRenderGPU; }};
+window.__entornosGPU = () => ENVZ.map(t => t ? [t.width,t.height] : null);
 window.__juego = E; window.__coches = coches; window.__r = renderer; window.__scene = scene;
 
 </script>
