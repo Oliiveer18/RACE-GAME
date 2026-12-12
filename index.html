@@ -313,7 +313,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v39</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v40</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -367,7 +367,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v39 · 12/12 20:25</div>
+<div id="version">v40 · 12/12 20:29</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2776,7 +2776,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212202556';
+const BUILD_ID = '20261212202904';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3564,6 +3564,12 @@ const teclas = {}, dedo = {};
 let mando = null, antesLado = 0, antes = [], mandoBloqueado = false, stickCab = false;
 let nToques = 0, tToque = 0;
 const ptDown = new Set();
+// Registro de capturas de puntero: si una queda "colgada" (un dedo que el navegador nunca soltó), el siguiente dedo con el mismo número
+// heredaría la captura y TODOS sus toques irían al volante: parecía que no había ningún botón. Aquí se sueltan siempre que toca.
+const _capt = new Map(), _spc = Element.prototype.setPointerCapture;
+Element.prototype.setPointerCapture = function(pid){ _capt.set(pid, this); return _spc.call(this, pid); };
+function liberarCapturas(){ for (const [pid, el] of _capt){ try{ el.releasePointerCapture(pid); }catch(e){} } _capt.clear(); }
+
 // Diagnóstico: guarda los últimos fallos y los toques que no llegaron a ningún control; si se repiten, repara el táctil solo
 const DG = {n:0, malos:[]};
 function dgLog(t){
@@ -3593,7 +3599,8 @@ addEventListener('pointerdown', e => {
 
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && document.body.classList.contains('conmando')){ document.body.classList.remove('conmando'); dedo.auto = true; } }, true);   // punteros que siguen apoyados según los eventos del navegador
 addEventListener('pointerdown', e => ptDown.add(e.pointerId), true);
-for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => ptDown.delete(e.pointerId), true);
+for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => { ptDown.delete(e.pointerId); _capt.delete(e.pointerId); }, true);
+addEventListener('pointerdown', e => { const el = _capt.get(e.pointerId); if (el){ try{ el.releasePointerCapture(e.pointerId); }catch(x){} _capt.delete(e.pointerId); } }, true);
 // Si el navegador suelta la "captura" del dedo sin que el dedo se haya levantado (avisos, banners, capas nuevas…), se vuelve a capturar en vez de soltar el mando
 const sigueApoyado = (el, e) => { if (!ptDown.has(e.pointerId)) return false; try{ el.setPointerCapture(e.pointerId); return true; }catch(x){ return false; } };   // dedos que la pantalla dice que hay ahora mismo
 let soltarTactil = () => {}, vigilarTactil = () => {};   // suelta volante y botones táctiles (se define abajo)
@@ -3664,6 +3671,7 @@ for (const b of document.querySelectorAll('#tactil button')){
   for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => { activos.delete(e.pointerId); if (id !== null && !activos.has(id)) fin({pointerId:id}); }, true);
   const soltarVolante = () => { activos.clear(); if (id !== null) fin({pointerId:id}); dedo.giroA = 0; flags.zonaFreno = flags.zonaCab = false; z.classList.remove('activo'); sincronizar(); };
   soltarTactil = () => {
+    liberarCapturas();
     soltarVolante();
     dedo.turbo = dedo.gas = false; flags.btnFreno = flags.btnCab = flags.pedalCab = false; dedo.cabF = null; sincronizar();
     document.querySelectorAll('#tactil button.on').forEach(b => b.classList.remove('on'));
@@ -3672,6 +3680,9 @@ for (const b of document.querySelectorAll('#tactil button')){
   let tParado = 0;
   vigilarTactil = (dt) => {
     const ahora = performance.now();
+    // Con un menú delante (fin de partida, pausa…) el volante y los botones se sueltan siempre, y nada queda capturando toques
+    if ((!document.getElementById('menu').hidden || E.vistaMenu) && (id !== null || _capt.size || dedo.giroA || dedo.turbo || dedo.gas)) soltarTactil();
+    if (!ptDown.size && _capt.size) liberarCapturas();
     // Nada tocando la pantalla (ni eventos de puntero ni de toque) pero el juego cree que hay algo pulsado: se suelta
     if (!ptDown.size && !nToques && ahora - tToque > 200 && ahora - tDown > 200 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab || dedo.giroA)) soltarTactil();
     // giro/frenos de zona sin dedo que los sostenga
