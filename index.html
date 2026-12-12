@@ -530,7 +530,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v61 · 12/12 22:11</div>
+<div id="version">v62 · 12/12 22:17</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1078,6 +1078,9 @@ lluvia.datos.forEach(d => { d.x = (azar()-.5)*34; d.y = azar()*12; d.z = -azar()
 
 const horizonte = new THREE.Group(); scene.add(horizonte);
 
+// Libera la memoria de vídeo de un modelo que ya no se usa (el iPhone cierra la página si se acumula)
+function liberar(g){ if (!g) return; g.traverse(o => { if (o.geometry){ try{ o.geometry.dispose(); }catch(e){} } }); }
+
 /* ---------- Moto y piloto (low-poly, materiales mates) ---------- */
 const moto = new THREE.Group(), inclina = new THREE.Group();
 moto.add(inclina); scene.add(moto);
@@ -1180,7 +1183,7 @@ armarMoto('moto');
 let escMoto = null;
 let ESC_MOTO = [[.2, .46, .9]];
 function aplicarEscapeMoto(es, tam = 1){
-  if (escMoto && escMoto.parent) escMoto.parent.remove(escMoto);
+  if (escMoto && escMoto.parent){ escMoto.parent.remove(escMoto); liberar(escMoto); }
   escMoto = new THREE.Group(); inclina.add(escMoto); ESC_MOTO = posEscapeMoto(es, tam);
   const mat = (c, m = .85, r = .3) => new THREE.MeshStandardMaterial({color:c, metalness:m, roughness:r});
   const cr = M.metal, neg = mat(0x0a0a0c, .3, .6), tit = mat(0xc9a24a, .9, .25), azul = mat(0x4a63d8, .8, .3), t = tam;
@@ -1464,7 +1467,16 @@ function formaVehiculo(tipo, col, extra){
   return {solido:unir(p), luz:unir(n), brillo:unir(g)};
 }
 const formas = {};
-const forma = (t,c,e) => formas[t+c+(e||'')] || (formas[t+c+(e||'')] = formaVehiculo(t,c,e));
+const forma = (t,c,e) => {
+  const k = t+c+(e||'');
+  if (!formas[k]){
+    // La caché de formas crecía sin límite al probar pinturas y mejoras en el garaje: se vacía (liberando vídeo) al pasar de 60
+    const ks = Object.keys(formas);
+    if (ks.length > 60){ for (const q of ks){ const f = formas[q]; for (const g of [f.solido, f.luz, f.brillo]) if (g && g.dispose) try{ g.dispose(); }catch(x){} delete formas[q]; } }
+    formas[k] = formaVehiculo(t,c,e);
+  }
+  return formas[k];
+};
 function montarVehiculo(tipo, color, extra, matS){
   const f = forma(tipo, color, extra), m = new THREE.Group();
   for (const [geo, mat] of [[f.solido,matS || matCarro],[f.luz,matLuz],[f.brillo,glowCar]]){
@@ -2957,7 +2969,7 @@ function previaVer(id){
     M.rojo.color.set(pinturaDe(id));
     if (E.vehiculo !== 'moto'){ previaVeh = previaVeh || E.vehiculo; E.vehiculo = 'moto'; document.body.classList.remove('coche'); }
   } else {
-    while (cocheI.children.length) cocheI.remove(cocheI.children[0]);
+    while (cocheI.children.length){ const h = cocheI.children[0]; cocheI.remove(h); liberar(h); }
     cocheI.add(montarJugador(configCoche(id))); pintarCapo(pinturaDe(id));
     if (E.vehiculo === 'moto'){ previaVeh = previaVeh || 'moto'; E.vehiculo = 'coche'; document.body.classList.add('coche'); }
   }
@@ -3258,7 +3270,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212221129';
+const BUILD_ID = '20261212221728';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3431,7 +3443,7 @@ function montarJugador(cfg){
 let neonMoto = null;
 function reconstruirExterior(){
   const c = GARAJE.find(x => x.id === PRO.ultimoCoche) || GARAJE[1];
-  while (cocheI.children.length) cocheI.remove(cocheI.children[0]);
+  while (cocheI.children.length){ const h = cocheI.children[0]; cocheI.remove(h); liberar(h); }
   cocheI.add(montarJugador(configCoche(c.id)));
   pintarCapo(pinturaDe(c.id));
   aplicarMoto(PRO.ultimaMoto);
@@ -3441,7 +3453,7 @@ function aplicarMoto(id){
   M.rojo.color.set(pinturaDe(mo.id)); M.rojo.roughness = pr[0]; M.rojo.metalness = pr[1];
   armarMoto(mo.id);
   aplicarEscapeMoto(e.es, TAM_MOTO[mo.id] || 1);
-  if (neonMoto){ moto.remove(neonMoto); neonMoto = null; }
+  if (neonMoto){ moto.remove(neonMoto); liberar(neonMoto); neonMoto = null; }
   if (e.ne){ neonMoto = crearNeon(.5, 2.1, e.ne, e.mo); moto.add(neonMoto); }
 }
 
