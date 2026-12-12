@@ -500,7 +500,7 @@ body.exh #gVista{top:0;bottom:0;left:0;right:0}
     <button id="onSalir" class="sec">VOLVER</button>
   </div>
 </div>
-<div id="rivalHud" hidden><span id="rvPos"></span><span id="rvTxt"></span><div id="rvPista"><i id="rvYo"></i><i id="rvEl"></i></div><small id="rvInfo"></small></div>
+<div id="rivalHud" hidden><span id="rvPos"></span><span id="rvTxt"></span><div id="rvPista"><i id="rvYo"></i><i id="rvEl"></i></div><small id="rvInfo"><span id="rvDatos"></span><span id="rvPing"></span><span id="rvVia" style="opacity:.7"></span><span id="rvFaltan"></span><span id="rvAviso" style="color:#ff9d8a"></span></small></div>
 
 <style>
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;overflow:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 16px);background:linear-gradient(rgba(16,8,5,.82),rgba(16,8,5,.12) 30%,rgba(16,8,5,.1) 54%,rgba(16,8,5,.88))}
@@ -536,7 +536,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v72 · rendimiento</div>
+<div id="version">v73 · online</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2244,7 +2244,10 @@ function cargarPeer(){
 const nuevoPeer = (id) => new (window.__PeerFalso || window.Peer)(id, {config:{iceServers:ICE, iceCandidatePoolSize:4}, debug:0});
 function enviarRapido(m){
   const d = NET.rapido;
-  if (d && d.readyState === 'open'){ try{ d.send(JSON.stringify(m)); return; }catch(e){} }
+  if (d && d.readyState === 'open'){ if(d.bufferedAmount>65536) return; try{ d.send(JSON.stringify(m)); return; }catch(e){} }
+  const c=NET.conn;
+  if(c instanceof ConnRelay && !c.cli.connected) return;
+  if(c && (c.bufferSize>64 || c.dataChannel?.bufferedAmount>65536)) return;
   enviar(m);
 }
 function enviar(m){ try{ if (NET.conn && NET.conn.open) NET.conn.send(m); }catch(e){} }
@@ -2411,23 +2414,24 @@ function etiqueta(texto){
   const g = c.getContext('2d'); g.font = '800 40px sans-serif'; g.textAlign = 'center';
   g.lineWidth = 9; g.strokeStyle = '#000a'; g.strokeText(texto, 128, 46); g.fillStyle = '#9cc8ff'; g.fillText(texto, 128, 46);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthTest:false, fog:false}));
+  sp.material.userData.privado = sp.material.userData.mapaPrivado = true;
   sp.scale.set(4.2, 1.05, 1); sp.position.set(0, 2.7, 0); sp.renderOrder = 10;
   return sp;
 }
 function aspectoRival(){
-  const r0 = NET.rival; r0.susp = null;
   const r = NET.rival, cfg = r.cfg && TIPOS[r.cfg.tipo] ? r.cfg : {tipo:'sedan', pintura:'#2f6fe0', llanta:'', neon:'', placa:'AMIGO'};
   const firma = JSON.stringify(r.cfg || null); if (r.mesh && r.firma === firma) return;   // mismo vehículo: no reconstruir (cada reconstrucción gastaba memoria de vídeo)
-  r.firma = firma;
-  const viejo = r.mesh; if (viejo){ scene.remove(viejo); viejo.traverse(o => { if (o.geometry) try{ o.geometry.dispose(); }catch(e){} }); }
+  r.firma = firma; r.susp = null;
+  const viejo = r.mesh; if (viejo){ scene.remove(viejo); liberar(viejo); }
   const nAntes = neones.length, m = new THREE.Group(), cuerpo = montarJugador(cfg), esM = cfg.tipo === 'moto';
   for (let i = nAntes; i < neones.length; i++) neones[i].rival = r;   // el neón reactivo del rival sigue SU velocidad, freno y nitro
   // la moto levanta la rueda delantera girando sobre un pivote en la rueda trasera
   const pivote = new THREE.Group(); pivote.position.z = esM ? .72 : 0; cuerpo.position.z = esM ? -.72 : 0; pivote.add(cuerpo); m.add(pivote); r.pivote = pivote;
   // haz de los faros (color elegido o blanco cálido) y luz de freno trasera del rival
   const haz = new THREE.Mesh(luzFaros.geometry, luzFaros.material.clone()); haz.material.color.set(cfg.fa || '#fff2d0'); haz.material.opacity = 0; haz.position.set(0, .045, -13); haz.frustumCulled = false; m.add(haz); r.haz = haz;
+  haz.material.userData.privado = true;
   const TI = TIPOS[cfg.tipo], fm = curvable(new THREE.MeshBasicMaterial({color:0xff2a1c, map:texLuz, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
-  const fz = TI.l/2 + .12; r.fm = fm;
+  const fz = TI.l/2 + .12; r.fm = fm; fm.userData.privado = true;
   for (const x of (esM ? [0] : [-1, 1].map(s => s*(TI.w - .3)))){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(esM ? .9 : 1.5, esM ? .7 : .9), fm); pl.position.set(x, esM ? .9 : (TIPOS[cfg.tipo].l > 4.6 ? 1.0 : .86), fz); pl.frustumCulled = false; m.add(pl); }
   m.add(etiqueta('AMIGO'));   // nombre flotante, visible a distancia
   m.visible = false; scene.add(m);   // sin esto el rival existía pero nunca se dibujaba
@@ -2468,7 +2472,7 @@ function comenzarCarrera(){
   if ((NET.apuesta || 0) > maxApuesta()){ NET.apuesta = maxApuesta(); enviar({k:'ap', v:NET.apuesta}); }
   NET.drag = NET.modo === 'drag'; NET.meta = NET.drag ? 402.3 : 5000; NET.falsa = false; NET.reac = null; NET.verde = 0; arbol(0);
   Object.assign(NET, {carrera:true, terminado:false, ganador:null, tEstado:0, tTrafico:0, llegue:false, tEspera:0, tFinOk:0, tYo:0, tEl:0});
-  Object.assign(NET.rival, {s:0, v:0, f:false, llego:false, visto:false, activo:!!NET.conn});
+  Object.assign(NET.rival, {s:0, v:0, f:false, llego:false, visto:false, activo:!!NET.conn, snapS:undefined,snapT:0,susp:null,tb:false,fr:false,cb:0,llamaT:0,humoT:0,vMax:0});
   onPanel(null); $('menu').hidden = true; $('rivalHud').hidden = false;
   reiniciar();
   E.x = NET.rol === 'anfitrion' ? CARRIL/2 : -CARRIL/2; NET.rival.x = NET.rival.xo = -E.x; camX = E.x;
@@ -2630,9 +2634,10 @@ function redTick(dt){
     const z = E.dist - r.s;
     r.mesh.visible = NET.carrera && r.activo && Math.abs(z) < 420;
     r.mesh.position.set(r.x, 0, z);
-    if (!r.susp) r.susp = nuevaSusp(r.cfg && r.cfg.tipo === 'moto');
-    animarSusp(r.cuerpo, r.susp, r.x, r.v, dt, E.t, NET.carrera && !r.f);
-    if (r.mesh.visible) efectosRival(r, dt, z);
+    if (r.mesh.visible){
+      if (!r.susp) r.susp = nuevaSusp(r.cfg && r.cfg.tipo === 'moto');
+      animarSusp(r.cuerpo, r.susp, r.x, r.v, dt, E.t, NET.carrera && !r.f); efectosRival(r, dt, z);
+    } else r.susp = null;
   }
   if (!NET.carrera) return;
   if (E.jugando) NET.maxV = Math.max(NET.maxV || 0, E.v);
@@ -2656,8 +2661,11 @@ function redTick(dt){
   setT('rvTxt', NET.llegue ? '🏁 Llegaste en ' + NET.tYo.toFixed(3) + ' s · esperando a tu amigo…' : r.llego ? '🏁 ¡Tu amigo ya llegó! Llega tú a la meta' : delante ? '🔵 Amigo a ' + dif + ' m detrás' : '🔵 Amigo a ' + (-dif) + ' m delante');
   setS('rvTxt', 'color', cV);
   const ping = Math.round(NET.ping || 0), pc = ping < 90 ? '#9dffa9' : ping < 180 ? '#ffe08a' : '#ff9d8a';
-  setH('rvInfo', (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span>' + (NET.via ? ' <span style="opacity:.7">' + NET.via + (NET.rapido ? ' ⚡' : '') + '</span>' : '') + ' · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m'
-    + (mudo > 3500 && !NET.terminado ? ' · <span style="color:#ff9d8a">⚠ sin señal</span>' : ''));
+  setT('rvDatos', (Math.abs(dif)>5?seg.toFixed(1)+' s · ':'')+'Amigo '+Math.round(r.v*3.6)+' km/h · Tú '+Math.round(E.v*3.6)+' · ');
+  setT('rvPing','📶 '+ping+' ms'); setS('rvPing','color',pc);
+  setT('rvVia',NET.via?' '+NET.via+(NET.rapido?' ⚡':''):'');
+  setT('rvFaltan',' · faltan '+num.format(Math.max(0,NET.meta-E.dist))+' m');
+  setT('rvAviso',mudo>3500&&!NET.terminado?' · ⚠ sin señal':'');
   setS('rvYo', 'left', clamp(Math.round(E.dist/NET.meta*500)/5, 0, 100) + '%'); setS('rvEl', 'left', clamp(Math.round(r.s/NET.meta*500)/5, 0, 100) + '%');
   setS('recf', 'width', clamp(Math.round(E.dist/NET.meta*500)/5, 0, 100) + '%');
   if (mudo > 40000 && NET.carrera) perdida('sin datos 40 s');
@@ -3356,7 +3364,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
-const BUILD_ID = '20261212231800';
+const BUILD_ID = '20261212232200';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3842,6 +3850,7 @@ const fxEl = (() => {
 })();
 // WebKit: hornear las rayas y su máscara una sola vez, en vez de combinar
 // una máscara CSS con un degradado cónico en una superficie que gira cada frame.
+let rayasGPU = null;
 function prepararRayasIOS(){
   if (!esIOS) return;
   try {
@@ -3863,7 +3872,14 @@ function prepararRayasIOS(){
     m.addColorStop(0,'rgba(0,0,0,0)'); m.addColorStop(1,'rgba(0,0,0,1)');
     g.fillStyle = m; g.fillRect(-2,-2,4,4); g.restore();
     fxEl.rayas.style.backgroundImage = 'url("' + cv.toDataURL('image/png') + '")';
-    cv.width = cv.height = 1;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+    const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.5,.5,.5,-.5,.1,10);
+    cam.position.z = 1;
+    const mat = new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthTest:false,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat); mesh.frustumCulled=false; sc.add(mesh);
+    rayasGPU = {sc,cam,mat,mesh};
   } catch(e){ anotarPrueba('textura de velocidad no disponible'); }
 }
 prepararRayasIOS();
@@ -3899,8 +3915,17 @@ function efectosCarrera(dt, esMoto, fpMoto, cabinaOn){
   FX.rot += dt*(30 + vel*80);
   const opRayas = (Math.max(vel*.30, 0) + FX.fov*.45).toFixed(3);
   if (fxEl.rayas.style.opacity !== opRayas) fxEl.rayas.style.opacity = opRayas;
-  if (esIOS){ const vis=+opRayas>0?'visible':'hidden'; if(fxEl.rayas.style.visibility!==vis) fxEl.rayas.style.visibility=vis; }
-  if (+opRayas > 0) fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
+  const usarGPU = esIOS && !!rayasGPU && NET.carrera;
+  if (esIOS){ const vis=+opRayas>0&&!usarGPU?'visible':'hidden'; if(fxEl.rayas.style.visibility!==vis) fxEl.rayas.style.visibility=vis; }
+  if (rayasGPU) {
+    rayasGPU.mat.opacity=usarGPU?+opRayas:0;
+    if (usarGPU && +opRayas>0){
+      const a=renderer.domElement.width/Math.max(1,renderer.domElement.height), k=1.25+FX.fov*.15;
+      if(rayasGPU.a!==a){ rayasGPU.a=a; rayasGPU.cam.left=-a/2; rayasGPU.cam.right=a/2; rayasGPU.cam.updateProjectionMatrix(); }
+      rayasGPU.mesh.scale.set(a*k,k,1); rayasGPU.mesh.rotation.z=-(FX.rot%360)*Math.PI/180;
+    }
+  }
+  if (!usarGPU && +opRayas > 0) fxEl.rayas.style.transform = 'rotate(' + (FX.rot % 360).toFixed(1) + 'deg) scale(' + (1.25 + FX.fov*.15).toFixed(3) + ')';
   fxEl.vineta.style.opacity = (juega || EXH.on ? clamp(kmh/300, 0, 1)*.55 + FX.fov*.45 : 0).toFixed(3);
   fxEl.vineta.classList.toggle('turbo', FX.fov > .15);
   // 2. Faros: haz sobre el asfalto (más fuerte en túnel y tormenta)
@@ -4556,10 +4581,11 @@ let registrarCarga = () => {}, tPruebaCarrera = null;
       const msg = 'REINICIO INESPERADO de la página durante: ' + ant.e + ' (' + new Date(ant.t).toLocaleTimeString() + ') · causa no confirmada' + (ant.geo == null ? '' : ' · G:' + ant.geo + ' T:' + ant.tex + ' DPR:' + ant.q + ' D:' + ant.calls);
       dgLog(msg); localStorage.setItem('autopista.ultimaCaida', msg);
       if (ant.kmh != null) dgLog('Última muestra: ' + ant.kmh + ' km/h · ' + ant.met + ' m · cámara ' + ant.cam + ' · rayas ' + ant.rayas + ' · versión ' + (ant.b || '?'));
+      if (ant.rol) dgLog('Online: ' + ant.rol + ' · ' + (ant.via || '?') + ' · rayas GPU ' + !!ant.rayasGPU + ' · cola ' + (ant.cola || 0));
     }
   }catch(e){}
   if (typeof renderer !== 'undefined') renderer.domElement.addEventListener('webglcontextlost', () => dgLog('WEBGL: contexto gráfico perdido'));
-  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls,kmh:Math.round(E.v*3.6),met:Math.round(E.dist),cam:E.camara,rayas:fxEl.rayas.style.opacity})); }catch(x){} };
+  const latido = (e) => { try{ localStorage.setItem(K, JSON.stringify({t:Date.now(), e: e || estadoAhora(), b:BUILD_ID, w:renderer.domElement.width, h:renderer.domElement.height, q:renderer.getPixelRatio(), geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, calls:renderer.info.render.calls,kmh:Math.round(E.v*3.6),met:Math.round(E.dist),cam:E.camara,rayas:fxEl.rayas.style.opacity,rol:NET.rol,via:NET.via,rayasGPU:!!(rayasGPU&&rayasGPU.mat.opacity>0),cola:NET.rapido?.bufferedAmount||0})); }catch(x){} };
   registrarCarga = latido;
   setInterval(() => latido(), 1500); latido();
   addEventListener('pagehide', () => latido('cerrado'));
@@ -4958,7 +4984,11 @@ function dibujar(dt, s, real){
   const ee = est(idActivo());
   if (ee.fl && E.jugando && !E.fin && (E.turboOn || E.popFlama)) estallar(E.x + (Math.random() < .5 ? -.38 : .38)*(esMoto ? .2 : 1), esMoto ? .45 : .4, esMoto ? 1.1 : 2.35, 2, [ee.fl, '#ffe9a8'], 4, .12 + .14*(E.potEsc || .3), .2 + .16*(E.potEsc || .3), 0);
   E.popFlama = false;
-  renderer.render(scene, camera);
+  if (rayasGPU && rayasGPU.mat.opacity>0 && NET.carrera){
+    const ac=renderer.autoClear, ar=renderer.info.autoReset;
+    try{ renderer.info.autoReset=false; renderer.info.reset(); renderer.render(scene,camera); renderer.autoClear=false; renderer.render(rayasGPU.sc,rayasGPU.cam); }
+    finally{ renderer.autoClear=ac; renderer.info.autoReset=ar; }
+  } else renderer.render(scene, camera);
 }
 
 reiniciar();
