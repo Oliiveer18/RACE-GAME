@@ -28,11 +28,13 @@ body.directo #app{left:50%;right:auto;width:min(100vw,56.25vh);transform:transla
 <style>canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #vineta,#destello,#borde,#grietas{position:fixed;inset:0;pointer-events:none}
 #vineta{background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(14,7,4,.55) 100%)}
-#destello{opacity:0;mix-blend-mode:screen}
-#borde{opacity:0;transition:opacity .3s;box-shadow:inset 0 0 70px 6px var(--c)}
+#destello{opacity:0;will-change:opacity}
+#borde{opacity:0;transition:opacity .3s;box-shadow:inset 0 0 70px 6px var(--c);will-change:opacity}
+#borde::after{content:'';position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 95px 20px var(--c);will-change:opacity}
 body.n1 #borde{opacity:.4}body.n2 #borde{opacity:.65}
-body.n3 #borde{opacity:1;animation:latido .45s infinite alternate}
-@keyframes latido{from{box-shadow:inset 0 0 40px 4px var(--c)}to{box-shadow:inset 0 0 95px 20px var(--c)}}
+body.n3 #borde{opacity:1}
+body.n3 #borde::after{animation:latido .45s infinite alternate}
+@keyframes latido{from{opacity:0}to{opacity:1}}
 #grietas{opacity:0;transition:opacity .08s;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg stroke='white' stroke-opacity='.75' stroke-width='.35' fill='none'%3E%3Cpath d='M52 40L8 12M52 40L90 8M52 40L97 55M52 40L70 99M52 40L20 92M52 40L1 50M52 40L30 1M52 40L76 1M8 12L14 30M90 8L80 22M97 55L84 62M20 92L30 80M70 99L66 80M1 50L12 46M30 1L36 14M76 1L68 12'/%3E%3Cpath d='M52 40L40 30L46 22L58 28L60 40L50 48Z' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
 body.rota #grietas{opacity:.9}
 </style>
@@ -83,8 +85,8 @@ body.conmando.directo #iconos,body.conmando.directo #mando{display:none}
 #comboN{display:block;font-size:46px;line-height:1}
 #comboT{display:block;font-size:13px;color:var(--c)}
 #comboB{width:76px;height:5px;margin:3px 0 0 auto;background:#fff3}
-#comboF{display:block;height:100%;background:var(--c)}
-#aviso,#zona{position:fixed;left:0;right:0;text-align:center;pointer-events:none;font-style:italic;font-weight:900;opacity:0}
+#comboF{display:block;height:100%;background:var(--c);transform-origin:left center;will-change:transform}
+#aviso,#zona{position:fixed;left:0;right:0;text-align:center;pointer-events:none;font-style:italic;font-weight:900;opacity:0;will-change:transform,opacity}
 #aviso{top:27%;font-size:34px;text-shadow:0 0 14px currentColor,0 4px 0 #000b}
 #aviso small{display:block;font-size:18px;color:#fff;text-shadow:0 2px 4px #000}
 #zona{top:39%;font-size:24px;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px #ff9a3a,0 3px 0 #000a}
@@ -309,7 +311,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v33</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v34</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -363,7 +365,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v33 · 12/12 00:46</div>
+<div id="version">v34 · 12/12 01:00</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1657,14 +1659,24 @@ const NIVELES = [
   {min:20, nombre:'MODO LOCURA', tuyo:'#ffffff'},
 ];
 const colT = new THREE.Color('#ffc83a'), metaCol = new THREE.Color();
+const _KF_AVISO = [{opacity:0, transform:'scale(2)', offset:0}, {opacity:1, transform:'scale(.95)', offset:.14}, {opacity:1, transform:'scale(1.04)', offset:.26}, {opacity:1, transform:'scale(1)', offset:.75}, {opacity:0, transform:'translateY(-16px)', offset:1}];
+const _KF_ZONA = [{opacity:0, transform:'translateX(100%) skewX(-18deg)', offset:0}, {opacity:1, transform:'none', offset:.14}, {opacity:1, transform:'none', offset:.8}, {opacity:0, transform:'translateX(-100%) skewX(-18deg)', offset:1}];
+// Los avisos se animan con la API del navegador: sin repintar texto, sin forzar el diseño de la página y fuera del hilo principal
+function lanzarAnim(el, kf, ms){
+  try{ el.getAnimations().forEach(x => x.cancel()); el.animate(kf, {duration:ms, easing:'ease-out', fill:'none'}); }
+  catch(e){ el.classList.remove('ver'); void el.offsetWidth; el.classList.add('ver'); }
+}
+let _avisoTxt = '';
 function avisar(texto, sub, color){
-  const a = $('aviso');
-  a.innerHTML = texto + '<small>' + sub + '</small>'; a.style.color = color;
-  a.classList.remove('ver'); void a.offsetWidth; a.classList.add('ver');
+  const a = $('aviso'), h = texto + '<small>' + sub + '</small>';
+  if (h !== _avisoTxt){ _avisoTxt = h; a.innerHTML = h; }
+  if (a.style.color !== color) a.style.color = color;
+  lanzarAnim(a, _KF_AVISO, 950);
 }
 function anunciar(texto){
   const z = $('zona');
-  z.textContent = texto; z.classList.remove('ver'); void z.offsetWidth; z.classList.add('ver');
+  if (z.textContent !== texto) z.textContent = texto;
+  lanzarAnim(z, _KF_ZONA, 2200);
 }
 function destello(color, fuerza){ $('destello').style.background = color; E.destello = fuerza; }
 const enCabina = () => E.vehiculo === 'coche' && E.camara === 0 && !E.vistaMenu;
@@ -1776,7 +1788,7 @@ function reiniciarEfectos(){
   piloto.position.set(0,0,0); piloto.rotation.set(0,0,0); posarPiloto(0); E.dePie = 0;
   cocheI.rotation.set(0,0,0); cocheI.position.set(0,0,0);
   particulas.forEach(p => { p.m.visible = false; });
-  $('zona').classList.remove('ver'); $('destello').style.opacity = 0;
+  $('zona').classList.remove('ver'); $('zona').getAnimations().forEach(x => x.cancel()); $('destello').style.opacity = 0;
 }
 function reiniciar(){
   Object.assign(E, {fin:false, caida:0, v:0, x:CARRIL/2, vx:0, lean:0, dist:0, turbo:.5, golpe:0, puntos:0, combo:0, tCombo:0, mejorCombo:0, adelantados:0, roces:0, cab:0, wcab:0, tCab:0, tAire:0, pozo:0, cabMax:0, rebote:0, rasca:0, volcado:false, monedas:0, seg250:0, inv:0, escudos:E.stats ? E.stats.escudos : 0});
@@ -1785,7 +1797,7 @@ function reiniciar(){
   uCurva.value = 0; camX = E.x; proximo = 20;
   inclina.rotation.set(0,0,0); inclina.position.set(0,0,0);
   limpiarTrafico(); llenarInicio(); limpiarContrarios();
-  $('aviso').classList.remove('ver');
+  $('aviso').classList.remove('ver'); $('aviso').getAnimations().forEach(x => x.cancel());
   reiniciarEfectos();
 }
 
@@ -2241,16 +2253,15 @@ function redTick(dt){
   if (!NET.terminado && !NET.llegue && E.jugando && E.dist >= NET.meta) llegarMeta();
   // Marcador: tú (ámbar) y tu amigo (azul) sobre la pista
   const dif = Math.round(E.dist - r.s), delante = dif >= 0, seg = Math.abs(dif)/Math.max(E.v, 15);
-  $('rvPos').textContent = delante ? '1º' : '2º'; $('rvPos').style.color = delante ? '#9dffa9' : '#ff9d8a';
-  $('rvTxt').textContent = delante ? '🔵 Amigo a ' + dif + ' m detrás' : '🔵 Amigo a ' + (-dif) + ' m delante';
-  $('rvTxt').style.color = delante ? '#9dffa9' : '#ff9d8a';
-  if (NET.llegue) $('rvTxt').textContent = '🏁 Llegaste en ' + NET.tYo.toFixed(3) + ' s · esperando a tu amigo…'; else if (r.llego) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta';
+  const mudo = performance.now() - NET.ultimoMsg, cV = delante ? '#9dffa9' : '#ff9d8a';
+  setT('rvPos', delante ? '1º' : '2º'); setS('rvPos', 'color', cV);
+  setT('rvTxt', NET.llegue ? '🏁 Llegaste en ' + NET.tYo.toFixed(3) + ' s · esperando a tu amigo…' : r.llego ? '🏁 ¡Tu amigo ya llegó! Llega tú a la meta' : delante ? '🔵 Amigo a ' + dif + ' m detrás' : '🔵 Amigo a ' + (-dif) + ' m delante');
+  setS('rvTxt', 'color', cV);
   const ping = Math.round(NET.ping || 0), pc = ping < 90 ? '#9dffa9' : ping < 180 ? '#ffe08a' : '#ff9d8a';
-  $('rvInfo').innerHTML = (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span>' + (NET.via ? ' <span style="opacity:.7">' + NET.via + (NET.rapido ? ' ⚡' : '') + '</span>' : '') + ' · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m';
-  $('rvYo').style.left = clamp(E.dist/NET.meta*100, 0, 100) + '%'; $('rvEl').style.left = clamp(r.s/NET.meta*100, 0, 100) + '%';
-  $('recf').style.width = clamp(E.dist/NET.meta*100, 0, 100) + '%';
-  const mudo = performance.now() - NET.ultimoMsg;
-  if (mudo > 3500 && !NET.terminado) $('rvInfo').innerHTML += ' · <span style="color:#ff9d8a">⚠ sin señal</span>';
+  setH('rvInfo', (Math.abs(dif) > 5 ? seg.toFixed(1) + ' s · ' : '') + 'Amigo ' + Math.round(r.v*3.6) + ' km/h · Tú ' + Math.round(E.v*3.6) + ' · <span style="color:' + pc + '">📶 ' + ping + ' ms</span>' + (NET.via ? ' <span style="opacity:.7">' + NET.via + (NET.rapido ? ' ⚡' : '') + '</span>' : '') + ' · faltan ' + num.format(Math.max(0, NET.meta - E.dist)) + ' m'
+    + (mudo > 3500 && !NET.terminado ? ' · <span style="color:#ff9d8a">⚠ sin señal</span>' : ''));
+  setS('rvYo', 'left', clamp(Math.round(E.dist/NET.meta*500)/5, 0, 100) + '%'); setS('rvEl', 'left', clamp(Math.round(r.s/NET.meta*500)/5, 0, 100) + '%');
+  setS('recf', 'width', clamp(Math.round(E.dist/NET.meta*500)/5, 0, 100) + '%');
   if (mudo > 25000 && NET.carrera) perdida('sin datos 25 s');
 }
 
@@ -2742,7 +2753,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212004635';
+const BUILD_ID = '20261212010008';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3738,12 +3749,13 @@ addEventListener('resize', ajustar);
 try{ modoDirecto(localStorage.getItem('autopista.directo') === '1'); }catch(e){ ajustar(); }
 // Solo para pruebas automáticas: estado interno del control táctil
 window.__tact = {get dedo(){ return dedo; }, get flags(){ return flags; }, get n(){ return nToques; }, set n(v){ nToques = v; }, set t(v){ tToque = v; }};
+window.__av = {avisar, anunciar};
 
 /* ---------- Bucle ---------- */
 const CAMARAS = {moto:[{y:2.5, z:4.6, ay:1.15}, {y:3.8, z:7.5, ay:.9}, {y:1.75, z:1.5, ay:1.35}],
                  coche:[null, {y:2.8, z:6.8, ay:1.1}, {y:.95, z:-2.3, ay:.95}]};
 const TILE = LONG/60;
-let ultimo = performance.now(), camX = E.x, modoFP = false;
+let _cssIU = '', ultimo = performance.now(), camX = E.x, modoFP = false;
 camera.position.set(E.x, 2.5, 4.6);
 
 function paso(dt, pad){
@@ -3840,7 +3852,7 @@ function dibujar(dt, s, real){
   const nv = NIVELES[E.nivel];
   colT.lerp(metaCol.set(nv.tuyo), 1 - Math.exp(-6*dt));
   const css = '#' + colT.getHexString();
-  $('borde').style.setProperty('--c', css); $('combo').style.setProperty('--c', css);
+  if (css !== _cssIU){ _cssIU = css; $('borde').style.setProperty('--c', css); $('combo').style.setProperty('--c', css); }
 
   const esMoto = E.vehiculo === 'moto', cabinaOn = enCabina();
   const fpMoto = esMoto && !E.vistaMenu;
@@ -3971,9 +3983,9 @@ function dibujar(dt, s, real){
   const hayCombo = !E.fin && E.combo > 1;
   $('combo').classList.toggle('ver', hayCombo);
   if (hayCombo){
-    $('comboN').textContent = 'x' + E.combo;
-    $('comboT').textContent = NIVELES[E.nivel].nombre || 'COMBO';
-    $('comboF').style.width = clamp(E.tCombo/5*100, 0, 100) + '%';
+    setT('comboN', 'x' + E.combo);
+    setT('comboT', NIVELES[E.nivel].nombre || 'COMBO');
+    setS('comboF', 'transform', 'scaleX(' + (Math.round(clamp(E.tCombo/5, 0, 1)*50)/50) + ')');
   }
   { const v = $('version'); if (v) v.style.visibility = E.jugando && !E.vistaMenu ? 'hidden' : ''; }   // la versión solo se ve en los menús
   { const gp = $('tGas'), on = esMoto && !E.fin && E.cab > .05; gp.classList.toggle('lift', on); if (on) gp.style.setProperty('--cabc', E.cab > PUNTO - .08 ? '#ff3b2a' : E.cab > .9 ? '#ffc83a' : '#7dff8a'); }
@@ -4000,6 +4012,9 @@ reiniciar();
 actualizarEntorno();
 let s = {gas:0, turbo:false, f:.2};
 const _tc = {}; let _dDest = -1;
+const _sh = {}, _ss = {};
+function setH(id, v){ if (_sh[id] !== v){ _sh[id] = v; $(id).innerHTML = v; } }
+function setS(id, p, v){ const k = id + p; if (_ss[k] !== v){ _ss[k] = v; $(id).style[p] = v; } }
 function setT(id, v){ if (_tc[id] !== v){ _tc[id] = v; $(id).textContent = v; } }
 let cuadros = 0, reloj = 0, resEstable = 0, resUltSubida = -1e9, resLimite = 9;
 { // Precompila todos los shaders de golpe (también los de objetos ocultos: lluvia, faros, llamas…) para que no haya tirones al aparecer por primera vez
