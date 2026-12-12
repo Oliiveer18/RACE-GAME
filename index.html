@@ -87,10 +87,10 @@ body.conmando.directo #iconos,body.conmando.directo #mando{display:none}
 #comboB{width:76px;height:5px;margin:3px 0 0 auto;background:#fff3}
 #comboF{display:block;height:100%;background:var(--c);transform-origin:left center;will-change:transform}
 #aviso,#zona{position:fixed;left:0;right:0;text-align:center;pointer-events:none;font-style:italic;font-weight:900;opacity:0;will-change:transform,opacity}
-#aviso{top:27%;font-size:34px;text-shadow:0 0 14px currentColor,0 4px 0 #000b}
-#aviso small{display:block;font-size:18px;color:#fff;text-shadow:0 2px 4px #000}
-#zona{top:39%;font-size:24px;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px #ff9a3a,0 3px 0 #000a}
-body.directo #aviso{top:31%}body.directo #zona{top:43%}
+#aviso{top:11%;font-size:22px;text-shadow:0 0 14px currentColor,0 4px 0 #000b}
+#aviso small{display:block;font-size:12px;color:#fff;text-shadow:0 2px 4px #000}
+#zona{top:19%;font-size:17px;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px #ff9a3a,0 3px 0 #000a}
+body.directo #aviso{top:14%}body.directo #zona{top:22%}
 #aviso.ver{animation:pop .95s ease-out forwards}
 #zona.ver{animation:entra 2.2s ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:scale(2)}14%{opacity:1;transform:scale(.95)}26%{transform:scale(1.04)}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
@@ -313,7 +313,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v41</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v42</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -367,7 +367,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v41 · 12/12 20:31</div>
+<div id="version">v42 · 12/12 20:35</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1662,7 +1662,7 @@ const NIVELES = [
   {min:20, nombre:'MODO LOCURA', tuyo:'#ffffff'},
 ];
 const colT = new THREE.Color('#ffc83a'), metaCol = new THREE.Color();
-const _KF_AVISO = [{opacity:0, transform:'scale(2)', offset:0}, {opacity:1, transform:'scale(.95)', offset:.14}, {opacity:1, transform:'scale(1.04)', offset:.26}, {opacity:1, transform:'scale(1)', offset:.75}, {opacity:0, transform:'translateY(-16px)', offset:1}];
+const _KF_AVISO = [{opacity:0, transform:'scale(1.25)', offset:0}, {opacity:1, transform:'scale(.95)', offset:.14}, {opacity:1, transform:'scale(1.04)', offset:.26}, {opacity:.85, transform:'scale(1)', offset:.6}, {opacity:0, transform:'translateY(-16px)', offset:1}];
 const _KF_ZONA = [{opacity:0, transform:'translateX(100%) skewX(-18deg)', offset:0}, {opacity:1, transform:'none', offset:.14}, {opacity:1, transform:'none', offset:.8}, {opacity:0, transform:'translateX(-100%) skewX(-18deg)', offset:1}];
 // Los avisos se animan con la API del navegador: sin repintar texto, sin forzar el diseño de la página y fuera del hilo principal
 function lanzarAnim(el, kf, ms){
@@ -1674,7 +1674,7 @@ function avisar(texto, sub, color){
   const a = $('aviso'), h = texto + '<small>' + sub + '</small>';
   if (h !== _avisoTxt){ _avisoTxt = h; a.innerHTML = h; }
   if (a.style.color !== color) a.style.color = color;
-  lanzarAnim(a, _KF_AVISO, 950);
+  lanzarAnim(a, _KF_AVISO, 700);
 }
 function anunciar(texto){
   const z = $('zona');
@@ -2780,7 +2780,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212203148';
+const BUILD_ID = '20261212203543';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
