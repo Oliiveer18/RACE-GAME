@@ -285,6 +285,17 @@ body.enmenu #mon{visibility:hidden}
     <button id="ajCerrar" class="sec">LISTO</button>
   </div>
 </div>
+<style>
+.gSeg{display:flex;gap:8px;margin:2px 0 8px}
+#gCuerpo .gSeg button{flex:1;padding:11px 6px;border-radius:14px;background:var(--vidrio,#2a1d15);color:#fff;border:1px solid var(--filo,#ffffff33);font-weight:900;font-size:14px;letter-spacing:.5px;box-shadow:none;opacity:.8}
+#gCuerpo .gSeg button.sel{background:linear-gradient(180deg,var(--ga,#ffc83a),color-mix(in srgb,var(--ga,#ffc83a) 60%,#000));color:#06121a;border-color:#fff9;opacity:1;box-shadow:0 0 14px color-mix(in srgb,var(--ga,#ffc83a) 50%,transparent)}
+.gFil{margin-bottom:8px}
+.gResumen{font-size:12px;opacity:.75;margin:0 2px 8px}
+#gCuerpo h4.gClase{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;padding-bottom:5px;border-bottom:1px solid #ffffff2a;font-size:13px;letter-spacing:1.5px}
+#gCuerpo h4.gClase small{font-size:11px;opacity:.7;font-weight:700}
+.tarjeta.bloq{opacity:.62}
+.tn small{display:block;font-size:11px;font-weight:600;opacity:.75}
+</style>
 <div id="garaje" hidden>
   <div id="gTop"><button id="gCerrar">◀ VOLVER</button><div id="gCab">NIVEL <b id="gNivel">1</b> · 🪙 <b id="gMonedas">0</b><div id="gXp"><i id="gXpb"></i></div></div></div>
   <div id="gVista"></div>
@@ -298,7 +309,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v32</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v33</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +363,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v32 · 12/12 00:44</div>
+<div id="version">v33 · 12/12 00:46</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2476,19 +2487,40 @@ function pintarCabecera(){
 }
 let pestana = 'coches';
 const barra = (v, max) => '<i><b style="width:' + Math.min(100, v/max*100) + '%"></b></i>';
+// Garaje ordenado: pestaña Coches / Motos, filtro por clase y "Míos", y dentro de cada clase de menor a mayor nivel
+let gTipo = null, gClase = 0, gMios = false;
 function htmlCoches(){
-  return GARAJE.map(c => {
+  const tipo = gTipo || (E.vehiculo === 'moto' ? 'moto' : 'coche');
+  const clase = c => CLASE[c.id] || 1;
+  const todos = GARAJE.filter(c => (c.tipo === 'moto') === (tipo === 'moto'));
+  const mios = todos.filter(c => poseido(c.id)).length, nv = nivelPro();
+  const lista = todos.filter(c => (!gClase || clase(c) === gClase) && (!gMios || poseido(c.id)))
+    .sort((a, b) => clase(a) - clase(b) || a.nivel - b.nivel || a.precio - b.precio);
+  const nCl = k => todos.filter(c => clase(c) === k).length;
+  const chip = (act, id, txt, sel) => '<button data-act="' + act + '" data-id="' + id + '"' + (sel ? ' class="sel"' : '') + '>' + txt + '</button>';
+  let h = '<div class="gSeg">' + chip('gt', 'coche', '🚗 COCHES', tipo !== 'moto') + chip('gt', 'moto', '🏍️ MOTOS', tipo === 'moto') + '</div>'
+    + '<div class="chips gFil">' + chip('gc', 0, 'TODAS', !gClase) + [1, 2, 3, 4, 5].filter(nCl).map(k => chip('gc', k, CLASE_NOM[k].toUpperCase() + ' ' + nCl(k), gClase === k)).join('') + chip('gm', 0, '★ MÍOS ' + mios, gMios) + '</div>'
+    + '<div class="gResumen">' + mios + ' / ' + todos.length + ' en tu garaje · ' + todos.filter(c => nv >= c.nivel && !poseido(c.id)).length + ' disponibles para comprar</div>';
+  if (!lista.length) return h + '<p class="nota">No hay vehículos con este filtro.</p>';
+  let ult = 0;
+  for (const c of lista){
+    if (!gClase && clase(c) !== ult){
+      ult = clase(c); const g = lista.filter(q => clase(q) === ult);
+      h += '<h4 class="gClase">CLASE ' + ult + ' · ' + CLASE_NOM[ult].toUpperCase() + '<small>' + g.filter(q => poseido(q.id)).length + '/' + g.length + '</small></h4>';
+    }
     const pos = poseido(c.id), s = statsDe(c.id), pi = nivelRend(s);
     const equipado = c.tipo === 'moto' ? (E.vehiculo === 'moto' && PRO.ultimaMoto === c.id) : (E.vehiculo !== 'moto' && PRO.ultimoCoche === c.id);
-    const bloq = nivelPro() < c.nivel;
+    const bloq = nv < c.nivel;
     const boton = pos ? (equipado ? '<button class="eq" disabled>EQUIPADO</button>' : '<button data-act="usar" data-id="' + c.id + '">USAR</button>')
       : bloq ? '<button disabled>🔒 NIV ' + c.nivel + '</button>'
       : '<button data-act="comprar" data-id="' + c.id + '"' + (PRO.monedas < c.precio ? ' class="no"' : '') + '>🪙 ' + num.format(c.precio) + '</button>';
     let img = ''; try{ img = miniatura(c.id); }catch(e){}
     const fila = (n, v, max, txt) => '<span>' + n + '</span>' + barra(v, max) + '<em>' + txt + '</em>';
-    return '<div class="tarjeta' + (equipado ? ' sel' : '') + '" data-act="ver" data-id="' + c.id + '"><img class="mini" alt="" src="' + img + '"><div class="tinfo"><div class="tn">' + c.nombre + '<span class="clase">' + claseDe(pi) + '</span></div>'
+    h += '<div class="tarjeta' + (equipado ? ' sel' : '') + (bloq && !pos ? ' bloq' : '') + '" data-act="ver" data-id="' + c.id + '"><img class="mini" alt="" src="' + img + '"><div class="tinfo"><div class="tn">' + c.nombre + '<span class="clase">' + claseDe(pi) + '</span>'
+      + '<small>' + (pos ? '✔ En tu garaje' : bloq ? 'Nivel ' + c.nivel + ' · 🪙 ' + num.format(c.precio) : 'Disponible') + (c.nota ? ' · ' + c.nota : '') + '</small></div>'
       + '<div class="barras">' + fila('VEL', s.vmax, 120, Math.round(s.vmax*3.6)) + fila('ACEL', s.acel, 50, s.acel.toFixed(0)) + fila('GIRO', s.giro, 1.5, s.giro.toFixed(2)) + '</div></div>' + boton + '</div>';
-  }).join('');
+  }
+  return h;
 }
 function htmlMisiones(){
   prepararMisiones();
@@ -2522,6 +2554,9 @@ function accionGaraje(e){
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act, id = t.dataset.id;
   pulsoSala();
+  if (act === 'gt'){ gTipo = id; gClase = 0; pintarGaraje(); return; }
+  if (act === 'gc'){ gClase = +id; pintarGaraje(); return; }
+  if (act === 'gm'){ gMios = !gMios; pintarGaraje(); return; }
   if (act === 'ver'){ previaVer(id); return; }
   if (accionTaller(act, t)){ guardarPro(); pintarGaraje(); return; }
   if (act === 'usar'){ equipar(id); }
@@ -2559,7 +2594,7 @@ function previaVer(id){
 }
 let tAvisoG = 0;
 function avisarGaraje(t){ const a = $('gAviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(tAvisoG); tAvisoG = setTimeout(() => a.classList.remove('ver'), 2200); }
-function abrirGaraje(){ prepararMisiones(); $('garaje').hidden = false; $('menu').style.visibility = 'hidden'; pintarGaraje(); }
+function abrirGaraje(){ gTipo = null; gClase = 0; gMios = false; prepararMisiones(); $('garaje').hidden = false; $('menu').style.visibility = 'hidden'; pintarGaraje(); }
 function cerrarGaraje(){ $('garaje').hidden = true; $('menu').style.visibility = ''; if (previaVeh){ E.vehiculo = previaVeh; document.body.classList.toggle('coche', previaVeh !== 'moto'); previaVeh = null; } PRO_alCambiarVehiculo(); }
 function PRO_init(){
   iniciarAjustes();
@@ -2707,7 +2742,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212004448';
+const BUILD_ID = '20261212004635';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
