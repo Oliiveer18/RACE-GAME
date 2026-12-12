@@ -39,6 +39,11 @@ body.n3 #borde::after{animation:latido .45s infinite alternate}
 body.rota #grietas{opacity:.9}
 </style>
 <canvas id="c"></canvas>
+<div id="recuperacionGrafica" role="status" hidden style="position:fixed;inset:0;z-index:10000;background:#15100f;color:#fff4e8;padding:22vh 1.5rem 1rem;text-align:center">
+  <h2>Reconectando los gráficos…</h2>
+  <p>La partida se detuvo mientras se recupera la imagen.</p>
+  <button id="reiniciarGraficos" class="sec" hidden>VOLVER A CARGAR EL JUEGO</button>
+</div>
 <div id="vineta"></div>
 <div id="grietas"></div>
 <div id="borde"></div>
@@ -162,7 +167,7 @@ body.enmenu #tactil,body.enmenu #hud,body.enmenu #cabm,body.enmenu #combo{visibi
 <style>
 #version{position:fixed;left:8px;bottom:6px;z-index:40;font:800 11px/1 'Exo 2',system-ui;color:#fff;background:#000a;padding:4px 7px;border-radius:6px;pointer-events:none;letter-spacing:.5px}
 #bOnline{display:block;margin:8px auto 0;padding:11px 16px;border-radius:12px;background:#140d0acc;border:2px solid var(--acento);font-weight:800;font-size:14px}
-#menu.pausa #bOnline{display:none}
+#menu.pausa #bOnline,#menu.pausa #accionesPendientes{display:none}
 #online{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,8,5,.92);text-align:center;overflow:auto}
 #online[hidden],#rivalHud[hidden]{display:none}
 #online [hidden]{display:none!important}
@@ -530,7 +535,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v64 · estabilidad</div>
+<div id="version">v65 · estabilidad</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -544,6 +549,10 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
       <button class="vh" data-v="coche"><b>🚗 COCHE</b><small>cabina en 1ª persona</small></button>
     </div>
     <button id="jugar">JUGAR</button>
+    <div id="accionesPendientes" hidden>
+      <button id="recuperarCopia" class="sec" hidden>RECUPERAR COPIA DEL PROGRESO</button>
+      <button id="aplicarVersion" class="sec" hidden>ACTUALIZAR JUEGO</button>
+    </div>
     <button id="bRanking" class="sec" hidden><svg class="ic"><use href="#i-cup"/></svg> RANKING GLOBAL · 5 KM</button>
     <button id="bAjustes" class="sec">⚙️ AJUSTES (VOLUMEN Y MÁS)</button>
     <button id="bGaraje" class="sec">🔧 GARAJE, MEJORAS Y MISIONES</button>
@@ -734,7 +743,7 @@ scene.add(cielo);
 // El cielo, convertido en reflejo para el asfalto mojado y la pintura
 const entorno = new THREE.Scene();
 entorno.add(new THREE.Mesh(cielo.geometry, matCielo));
-const pmrem = new THREE.PMREMGenerator(renderer);
+let pmrem = new THREE.PMREMGenerator(renderer);
 const conEntorno = [];
 let envRT = null;
 function actualizarEntorno(){
@@ -3237,13 +3246,31 @@ function respaldar(){
   }, 1200);
 }
 function restaurarInstantanea(d){ for (const k of CLAVES_GUARDADO) if (d[k] !== undefined){ try{ localStorage.setItem(k, d[k]); }catch(e){} } }
+function enMenuSeguro(){
+  return !document.hidden && !E.jugando && !E.pausa && E.caida <= 0 &&
+    !NET.rol && !NET.carrera && !$('menu').hidden &&
+    ['garaje','ranking','ajustes','online'].every(id => $(id).hidden);
+}
+function ofrecerAccion(id, accion){
+  const b = $(id); b.hidden = false; $('accionesPendientes').hidden = false;
+  b.onclick = () => { if (enMenuSeguro()) accion(); };
+}
+const xpGuardado = () => {
+  try{ const g = JSON.parse(localStorage.getItem('autopista.pro') || 'null'); return g && g.v === 1 ? (g.xp || 0) : -1; }catch(e){ return -1; }
+};
 // Al arrancar: si el guardado normal falta o es más antiguo que la copia, se recupera solo
 idb('readonly', st => st.get('snap')).then(s => {
   if (!s || !s.d) return;
-  const act = (() => { try{ const g = JSON.parse(localStorage.getItem('autopista.pro') || 'null'); return g && g.v === 1 ? (g.xp || 0) : -1; }catch(e){ return -1; } })();
   let yaIntentado = false; try{ yaIntentado = sessionStorage.getItem('autopista.rec') === '1'; }catch(e){}
-  if (act < (s.xp || 0) && !yaIntentado){ try{ sessionStorage.setItem('autopista.rec', '1'); }catch(e){} restaurarInstantanea(s.d); location.reload(); }
-  else respaldar();
+  const xpCopia = s.xp || 0;
+  if (xpGuardado() >= xpCopia || yaIntentado){ respaldar(); return; }
+  const recuperar = () => {
+    if (xpGuardado() >= xpCopia){ $('recuperarCopia').hidden = true; return; }
+    try{ sessionStorage.setItem('autopista.rec', '1'); }catch(e){}
+    restaurarInstantanea(s.d); location.reload();
+  };
+  if (enMenuSeguro() && !E.fin) recuperar();
+  else ofrecerAccion('recuperarCopia', recuperar);
 }).catch(() => {});
 let persistente = false;
 function pedirPersistencia(){ try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { persistente = !!p; estadoGuardado(); }); }catch(e){} }
@@ -3282,19 +3309,18 @@ function iniciarGuardado(){
 }
 iniciarGuardado();
 
-/* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212222900';
+/* ---------- Versiones: se comprueban al arrancar, pero nunca se navega desde una respuesta asíncrona ---------- */
+const BUILD_ID = '20261212224200';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
     const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return;
-    const j = await r.json(); if (!j.b || j.b === BUILD_ID) return;
-    let ya = ''; try{ ya = sessionStorage.getItem('autopista.upd') || ''; }catch(e){}
-    if (ya === j.b) return;                                   // evita bucles
-    try{ sessionStorage.setItem('autopista.upd', j.b); }catch(e){}
-    try{ if (window.caches) for (const k of await caches.keys()) await caches.delete(k); }catch(e){}
-    try{ const rg = await navigator.serviceWorker?.getRegistrations?.(); if (rg) for (const x of rg) await x.unregister(); }catch(e){}
-    location.replace(location.pathname + '?v=' + j.b);
+    const j = await r.json();
+    if (typeof j.b !== 'string' || !/^\d{14}$/.test(j.b) || j.b <= BUILD_ID) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get('v') === j.b) return;
+    url.searchParams.set('v', j.b);
+    ofrecerAccion('aplicarVersion', () => location.replace(url.href));
   }catch(e){}
 })();
 
@@ -3855,12 +3881,17 @@ const mixN = (a, b, t) => a + (b - a)*t;
 
 // Entornos de reflejo precalculados por escenario: cambiarlos es instantáneo (sin recalcular nada durante la carrera)
 const ENVZ = [];
-{
+function construirEntornos(){
   const g = {a:uC.arriba.value.clone(), m:uC.medio.value.clone(), b:uC.bajo.value.clone(), br:uC.brillo.value};
-  ZONAS.forEach((z, i) => { uC.arriba.value.set(z.cielo[0]); uC.medio.value.set(z.cielo[1]); uC.bajo.value.set(z.cielo[2]); uC.brillo.value = z.brillo; ENVZ[i] = pmrem.fromScene(entorno, 0, .1, 1000); });
-  uC.arriba.value.copy(g.a); uC.medio.value.copy(g.m); uC.bajo.value.copy(g.b); uC.brillo.value = g.br;
-  actualizarEntorno = () => {};
+  try{
+    ZONAS.forEach((z, i) => {
+      uC.arriba.value.set(z.cielo[0]); uC.medio.value.set(z.cielo[1]); uC.bajo.value.set(z.cielo[2]); uC.brillo.value = z.brillo;
+      ENVZ[i]?.dispose(); ENVZ[i] = pmrem.fromScene(entorno, 0, .1, 1000);
+    });
+  }finally{ uC.arriba.value.copy(g.a); uC.medio.value.copy(g.m); uC.bajo.value.copy(g.b); uC.brillo.value = g.br; }
 }
+construirEntornos();
+actualizarEntorno = () => {};
 function envDeZona(i){ envRT = ENVZ[i]; if (typeof salaActiva === 'undefined' || !salaActiva) conEntorno.forEach(m => { m.envMap = ENVZ[i].texture; }); }
 
 // Paso cubierto: se coloca en cada frontera de escenario. Se entra por un portal, se cambia el decorado dentro (tapado) y se sale a la luz.
@@ -4356,6 +4387,41 @@ window.__av = {avisar, anunciar};
 function pintarDiag(){ try{ const l = JSON.parse(localStorage.getItem('autopista.diag') || '[]'); let uc = ''; try{ uc = localStorage.getItem('autopista.ultimaCaida') || ''; }catch(x){} $('dgLog').textContent = (uc ? 'ÚLTIMA CAÍDA ONLINE: ' + uc + '\n' : '') + l.join('\n'); $('dgEst').textContent = l.length ? l.length + ' avisos' : 'sin incidencias'; }catch(e){} }
 $('bAjustes') && $('bAjustes').addEventListener('click', pintarDiag);
 
+// Three.js reabre el contexto; sus destinos de render deben volver a pintarse.
+let graficosInterrumpidos = false, tGraficos = 0;
+const cartelGraficos = $('recuperacionGrafica'), botonGraficos = $('reiniciarGraficos');
+botonGraficos.onclick = () => location.reload();
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  graficosInterrumpidos = true;
+  soltarTactil(); for (const k in teclas) teclas[k] = false;
+  cartelGraficos.querySelector('h2').textContent = 'Reconectando los gráficos…';
+  botonGraficos.hidden = true; cartelGraficos.hidden = false;
+  clearTimeout(tGraficos);
+  tGraficos = setTimeout(() => {
+    cartelGraficos.querySelector('h2').textContent = 'No se recuperó la imagen';
+    botonGraficos.hidden = false;
+  }, 8000);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  try{
+    pmrem.dispose(); pmrem = new THREE.PMREMGenerator(renderer); construirEntornos(); envDeZona(E.zona);
+    if (envEst){ envEst.dispose(); envEst = pmrem.fromScene(entEstudio, 0, .1, 200); ticTrav = 0; }
+    ajustar();
+    if (E.jugando && !NET.carrera) E.inv = Math.max(E.inv || 0, 3);
+    clearTimeout(tGraficos); graficosInterrumpidos = false; cartelGraficos.hidden = true;
+    dgLog('WEBGL: imagen recuperada sin recargar');
+  }catch(e){
+    clearTimeout(tGraficos); errorRecuperacionGrafica(e);
+  }
+});
+function errorRecuperacionGrafica(e){
+  graficosInterrumpidos = true;
+  cartelGraficos.querySelector('h2').textContent = 'No se recuperó la imagen';
+  cartelGraficos.hidden = false; botonGraficos.hidden = false;
+  dgLog('WEBGL: recuperación fallida · ' + (e?.message || e));
+}
+
 /* Detector de reinicios inesperados: si el iPhone mata la pestaña (falta de memoria) no queda ningún error; esto lo deja anotado */
 {
   const K = 'autopista.vivo';
@@ -4785,7 +4851,7 @@ renderer.setAnimationLoop(ahora => {
   const real = clamp((ahora - ultimo)/1000, 0, .05);
   // Si el móvil no llega (por ejemplo, mientras emite), baja un poco la resolución
   const bruto = (ahora - ultimo)/1000; ultimo = ahora;
-  if (document.hidden && !NET.carrera){ cuadros = 0; reloj = 0; return; }
+  if (graficosInterrumpidos || (document.hidden && !NET.carrera)){ cuadros = 0; reloj = 0; return; }
   if (E.jugando && bruto > 0 && bruto < 1){
     cuadros++; reloj += bruto;
     if (reloj > 2){
