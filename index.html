@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v29</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v30</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v29 · 12/12 00:36</div>
+<div id="version">v30 · 12/12 00:38</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1857,7 +1857,7 @@ async function unirseRelay(cod){
 const onEstado = (t) => { $('onEstado').textContent = t; };
 function enviarHola(){ if (NET.conn) enviar({k:'hola', c:configCoche(idActivo()), n:nivelPro()}); }
 function marcarVeh(){ document.querySelectorAll('#onVeh button').forEach(b => b.classList.toggle('sel', b.dataset.v === E.vehiculo)); }
-document.querySelectorAll('#onVeh button').forEach(b => b.addEventListener('click', () => { if (NET.carrera) return; elegirVehiculo(b.dataset.v); setTimeout(() => { marcarVeh(); enviarHola(); }, 30); }));
+document.querySelectorAll('#onVeh button').forEach(b => b.addEventListener('click', () => { if (NET.carrera && !NET.terminado) return; elegirVehiculo(b.dataset.v); setTimeout(() => { marcarVeh(); enviarHola(); }, 30); }));
 function onPanel(modo){
   marcarVeh();
   $('online').hidden = modo === null;
@@ -1952,6 +1952,7 @@ function engancharConexion(c, antesDeAbrir){
     clearInterval(NET.latido); NET.latido = setInterval(() => {
       enviar({k:'p', t:Math.round(performance.now())});
       if (NET.llegue && !NET.resRival) enviar({k:'llego', t:NET.tYo});
+      if (NET.terminado && NET.quieroRev) enviar({k:'rev'});
       if (!NET.rival.cfg && (NET.nh = (NET.nh || 0) + 1) % 3 === 0) enviarHola();
       if (NET.terminado && NET.resYo && !NET.resRival) enviar(Object.assign({k:'res'}, NET.resYo));
     }, 1000);
@@ -2004,6 +2005,7 @@ function recibir(m){
     case 'res': if (m.t2 === undefined) m.t2 = m.t; NET.resRival = m; r.llego = true; if (!NET.tEl) NET.tEl = m.t2 || m.t || 1e9; if (NET.llegue && !NET.terminado) terminar(yoGano()); else mostrarResumen(); break;
     case 't': if (NET.rol === 'invitado') recibirTrafico(m.a); break;
     case 'go': if (NET.rol === 'invitado'){ enviar({k:'ok', r:m.r}); if (m.r === undefined || m.r !== NET.rondaVista){ NET.rondaVista = m.r; comenzarCarrera(); } } break;
+    case 'rev': NET.elQuiereRev = true; if (NET.terminado && !NET.quieroRev) onEstado('🔥 ¡Tu amigo quiere revancha! Elige moto o coche y pulsa REVANCHA'); revisarRev(); break;
     case 'ok': if (m.r === NET.ronda) NET.goAck = true; break;
     case 'llego': r.llego = true; NET.tEl = m.t || 1e9; if (NET.llegue && !NET.terminado) terminar(yoGano()); else if (!NET.llegue) $('rvTxt').textContent = '🏁 ¡Tu amigo ya llegó! Llega tú a la meta'; break;
     case 'adios': perdida('tu amigo salió'); break;
@@ -2079,6 +2081,7 @@ function ponerRival(){ if (!NET.rival.mesh) aspectoRival(); }
 /* ----- Carrera ----- */
 function comenzarCarrera(){
   ponerRival();
+  NET.quieroRev = false; NET.elQuiereRev = false; $('onEmpezar').disabled = false;
   Object.assign(NET, {carrera:true, terminado:false, ganador:null, tEstado:0, tTrafico:0, llegue:false, tYo:0, tEl:0});
   Object.assign(NET.rival, {s:0, v:0, f:false, llego:false, visto:false, activo:!!NET.conn});
   onPanel(null); $('menu').hidden = true; $('rivalHud').hidden = false;
@@ -2095,6 +2098,14 @@ function comenzarCarrera(){
     if (i === 3){ NET.t0 = performance.now(); NET.maxV = 0; NET.choques = 0; NET.resRival = null; NET.resYo = null; jugar(); }
   }, 600 + i*900 - ajuste));
 }
+function pedirRevancha(){
+  if (!NET.conn || !NET.terminado) return;
+  NET.quieroRev = true; enviar({k:'rev'});
+  $('onEmpezar').disabled = true; $('onEmpezar').textContent = 'ESPERANDO A TU AMIGO…';
+  onEstado(NET.elQuiereRev ? 'Empezando…' : 'Esperando a que tu amigo acepte la revancha…');
+  revisarRev();
+}
+function revisarRev(){ if (NET.quieroRev && NET.elQuiereRev && NET.rol === 'anfitrion' && NET.terminado) empezarCarrera(); }
 function empezarCarrera(){
   if (NET.rol !== 'anfitrion' || !NET.conn) return;
   // 'go' se repite hasta que el invitado confirme (un mensaje perdido ya no deja al amigo mirando el menú)
@@ -2139,9 +2150,9 @@ function terminar(yo, abandono){
   $('codigo').textContent = yo ? '🏆 ¡GANASTE!' : '😤 PERDISTE';
   $('onAyuda').textContent = yo ? 'Llegaste el primero a los ' + NET.meta/1000 + ' km.' : 'Tu amigo llegó antes. Tú ibas por el km ' + km + '.';
   try{ mostrarResumen(); }catch(e){ errFin += ' (error en resumen: ' + (e && e.message || e) + ')'; }
-  $('onEmpezar').textContent = 'REVANCHA'; $('onEmpezar').hidden = NET.rol !== 'anfitrion';
+  $('onEmpezar').textContent = 'REVANCHA'; $('onEmpezar').hidden = false; $('onEmpezar').disabled = false; marcarVeh();
   if (abandono){ $('onEmpezar').hidden = true; $('onAyuda').textContent = 'Tu amigo se desconectó antes de llegar: ganas por abandono.'; onEstado('Pulsa VOLVER para salir.' + errFin); }
-  else onEstado((NET.rol === 'anfitrion' ? '' : 'Esperando a que tu amigo empiece la revancha…') + errFin);
+  else onEstado(NET.quieroRev ? 'Esperando a tu amigo…' : (NET.elQuiereRev ? '🔥 ¡Tu amigo quiere revancha! ' : '') + 'Elige moto o coche y pulsa REVANCHA' + errFin);
   setTimeout(() => { if (NET.terminado) onPanel('fin'); }, 1200);
 }
 function mostrarResumen(){
@@ -2227,7 +2238,7 @@ function redTick(dt){
 $('bOnline').addEventListener('click', () => { activarSonido(); onPanel('inicio'); onEstado(''); });
 $('onCrear').addEventListener('click', crearSala);
 $('onUnir').addEventListener('click', () => unirse($('onCod').value));
-$('onEmpezar').addEventListener('click', empezarCarrera);
+$('onEmpezar').addEventListener('click', () => NET.terminado ? pedirRevancha() : empezarCarrera());
 $('onSalir').addEventListener('click', () => { if (NET.rol) salirOnline(false); else onPanel(null); });
 window.__NET = NET; NET.aspecto = () => aspectoRival();
 
@@ -2688,7 +2699,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212003604';
+const BUILD_ID = '20261212003805';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
