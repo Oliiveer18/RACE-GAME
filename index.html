@@ -314,7 +314,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v47</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v48</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -368,7 +368,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v47 · 12/12 21:02</div>
+<div id="version">v48 · 12/12 21:07</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -909,25 +909,87 @@ for (const z of [.72, -.75]){
   for (let k = 0; k < 3; k++) pieza(caja(.05,.4,.035), M.metal, 0,0,0, k*Math.PI/3, r);
   ruedas.push(r);
 }
-pieza(caja(.28,.26,.66), M.negro, 0,.52,.02);                      // motor
-bola(.21,.17,.36, M.rojo, 0,.8,-.2);                               // depósito
-pieza(caja(.22,.13,.5), M.rojo, 0,.82,.45, -.2);                   // colín
-pieza(caja(.14,.08,.22), M.negro, 0,.88,.68, -.28);
-pieza(caja(.17,.05,.03), M.luz, 0,.9,.8);                          // piloto trasero
-const piloTrasero = halo(0xff2a1c, .9, .5, .85); piloTrasero.position.set(0,.9,.84); inclina.add(piloTrasero);
-bola(.24,.26,.22, M.negro, 0,.86,-.64);                            // carenado
-pieza(caja(.2,.2,.04), M.metal, 0,1.1,-.66, -.7);
-pieza(caja(.2,.08,.05), new THREE.MeshBasicMaterial({color:0xfff0cc}), 0,.88,-.87);
-for (const x of [-.17,.17]){
-  pieza(caja(.04,.05,.85), M.negro, x*1.05,.62,.04);
-  pieza(new THREE.CylinderGeometry(.035,.035,.74,6), M.metal, x*.72,.68,-.625, .36);  // horquilla
-  pieza(caja(.055,.08,.62), M.metal, x*.82,.4,.45, -.16);                             // basculante
+/* ----- Carrocería por estilos: cada moto del garaje tiene su propia silueta (el mismo generador sirve para la moto del jugador y la del rival) ----- */
+const MOTO_BASE = {tank:{s:[.21,.17,.36], y:.8, z:-.2}, tail:{b:[.22,.13,.5], y:.82, z:.45, rx:-.2}, nose:{s:[.24,.26,.22], y:.86, z:-.64},
+  screen:{b:[.2,.2,.04], y:1.1, z:-.66, rx:-.7}, fk:1, ws:1, zt:.8, yt:.9, ex:[], motor:true};
+const _FULL = {nose:{s:[.28,.32,.34], y:.9, z:-.62}, screen:{b:[.24,.3,.04], y:1.18, z:-.7, rx:-.85}, ex:['carenado'], tail:{b:[.2,.1,.5], y:.86, z:.5, rx:-.35}, yt:.92};
+const ESTILOS_MOTO = {
+  std:{},
+  naked:{nose:null, screen:null, ex:['faroR'], tank:{s:[.2,.18,.38], y:.81, z:-.18}},
+  sport:{nose:{s:[.26,.3,.3], y:.88, z:-.62}, screen:{b:[.22,.26,.04], y:1.14, z:-.68, rx:-.8}, ex:['carenado'], tail:{b:[.2,.12,.46], y:.84, z:.46, rx:-.3}},
+  super:Object.assign({}, _FULL, {ex:['carenado','alas']}),
+  scooter:{ex:['scooter'], tank:null, tail:null, nose:null, motor:false, ws:.7, fk:.8, screen:{b:[.34,.22,.04], y:1.12, z:-.62, rx:-.5}, zt:.92, yt:.78},
+  trail:{ex:['guardaAlto','maletaT'], tank:{s:[.22,.2,.4], y:.88, z:-.15}, nose:{s:[.2,.22,.18], y:1.0, z:-.7}, screen:{b:[.2,.28,.04], y:1.24, z:-.7, rx:-.5}, tail:{b:[.2,.12,.56], y:.9, z:.5, rx:-.05}, fk:1.18, ws:1.12, yt:.94},
+  cafe:{nose:null, screen:null, ex:['faroR','mono'], tank:{s:[.2,.2,.44], y:.84, z:-.18}, tail:null, yt:.9, zt:.78},
+  chopper:{tank:{s:[.19,.15,.3], y:.74, z:-.12}, tail:{b:[.24,.1,.4], y:.64, z:.4, rx:.05}, nose:null, screen:null, fk:1.6, ex:['faroR','sissy','ape'], zt:.74, yt:.72},
+  enduro:{ex:['guardaAlto'], tank:{s:[.18,.15,.34], y:.9, z:-.2}, nose:{s:[.18,.2,.14], y:1.02, z:-.7}, screen:null, tail:{b:[.18,.1,.58], y:.94, z:.5, rx:-.08}, fk:1.28, ws:1.16, yt:.97},
+  naked900:{nose:null, screen:null, ex:['faroR','radiador'], tank:{s:[.23,.2,.4], y:.83, z:-.18}, tail:{b:[.18,.1,.42], y:.84, z:.44, rx:-.3}},
+  sport600:{nose:{s:[.25,.29,.3], y:.88, z:-.62}, screen:{b:[.2,.24,.04], y:1.13, z:-.68, rx:-.8}, ex:['carenado'], tail:{b:[.18,.1,.44], y:.86, z:.46, rx:-.35}},
+  tourer:{ex:['carenado','maletas'], nose:{s:[.3,.36,.34], y:.95, z:-.62}, screen:{b:[.32,.4,.04], y:1.3, z:-.68, rx:-.45}, tank:{s:[.24,.2,.42], y:.84, z:-.18}, tail:{b:[.32,.16,.56], y:.84, z:.45, rx:-.05}, yt:.9},
+  hypernaked:{nose:null, screen:null, ex:['faroR','radiador','alasMini'], tank:{s:[.24,.2,.4], y:.83, z:-.18}, tail:{b:[.16,.09,.4], y:.88, z:.46, rx:-.4}, yt:.9},
+  pista:Object.assign({}, _FULL, {ex:['carenado','alas','alas'], tank:{s:[.21,.16,.38], y:.82, z:-.2}}),
+  hiper:Object.assign({}, _FULL, {ex:['carenado','alas','cola'], nose:{s:[.3,.34,.36], y:.9, z:-.62}})
+};
+const ESTILO_DE = {moto:'std', naked:'naked', sport:'sport', superbike:'super', scooter:'scooter', trail:'trail', cafe:'cafe', chopper:'chopper', enduro:'enduro',
+  naked900:'naked900', sport600:'sport600', tourer:'tourer', hypernaked:'hypernaked', superbike2:'super', pista:'pista', hipermoto:'hiper'};
+const estiloMoto = id => Object.assign({}, MOTO_BASE, ESTILOS_MOTO[ESTILO_DE[id] || 'std']);
+// Descriptores neutros: [tipo, material, x,y,z, rx, a,b,c]; tipo c = caja, s = esfera escalada. Materiales: r pintura, n negro, m metal, c cuero, l piloto, f faro
+function piezasMoto(id){
+  const e = estiloMoto(id), P = [], k = e.fk, ex = e.ex;
+  const c = (mt, a,b,d, x,y,z, rx=0) => P.push(['c', mt, x,y,z, rx, a,b,d]), s = (mt, a,b,d, x,y,z) => P.push(['s', mt, x,y,z, 0, a,b,d]);
+  if (e.motor) c('n', .28,.26,.66, 0,.52,.02); else c('n', .24,.22,.5, 0,.46,.5);
+  if (e.tank) s('r', ...e.tank.s, 0, e.tank.y, e.tank.z);
+  if (e.tail) c('r', ...e.tail.b, 0, e.tail.y, e.tail.z, e.tail.rx);
+  if (!ex.includes('scooter')) c('c', .2,.06,.5, 0,(e.tail ? e.tail.y : .8) + .05,.28, -.04);   // asiento
+  c('l', .17,.05,.03, 0,e.yt,e.zt);                                     // piloto trasero
+  if (e.nose) s('n', ...e.nose.s, 0, e.nose.y, e.nose.z);
+  if (e.screen) c('m', ...e.screen.b, 0, e.screen.y, e.screen.z, e.screen.rx);
+  c('f', .2,.08,.05, 0,.88,-.87 - (k-1)*.3);                             // faro
+  for (const x of [-.17,.17]){
+    c('n', .04,.05,.85, x*1.05,.62,.04);
+    c('m', .06,.74*k,.06, x*.76,.68 + (k-1)*.25,-.625 - (k-1)*.36, .36 + (k-1)*.25);   // horquilla
+    c('m', .055,.08,.62, x*.82,.4,.45, -.16);                           // basculante
+  }
+  c('n', .2,.05,.46, 0,.72,-.8, .12);
+  c('m', .72,.045,.06, 0,1.02,-.48);                                    // manillar
+  for (const q of ex){
+    if (q === 'faroR') s('f', .14,.14,.1, 0,.92,-.7 - (k-1)*.2);
+    else if (q === 'carenado') for (const x of [-1,1]) c('r', .05,.34,.7, x*.21,.66,-.32, .1);
+    else if (q === 'alas') for (const x of [-1,1]) c('r', .3,.02,.12, x*.3,.98 + (P.filter(p => p[1]==='r').length%3)*.03,-.72);
+    else if (q === 'alasMini') for (const x of [-1,1]) c('r', .12,.02,.08, x*.22,.95,-.68);
+    else if (q === 'cola') c('r', .5,.02,.1, 0,.98,.82, -.1);
+    else if (q === 'guardaAlto'){ c('r', .17,.03,.44, 0,1.0,-.95, -.35); c('r', .16,.03,.36, 0,.8,.98, .3); }
+    else if (q === 'maletaT') c('n', .36,.3,.34, 0,1.02,.7);
+    else if (q === 'maletas'){ for (const x of [-1,1]) c('r', .22,.3,.5, x*.34,.7,.52); c('r', .36,.28,.4, 0,1.04,.72); }
+    else if (q === 'radiador') c('m', .26,.2,.1, 0,.5,-.5, .2);
+    else if (q === 'mono'){ c('r', .2,.09,.34, 0,.9,.55, -.12); c('r', .16,.12,.14, 0,.88,.34, .1); }
+    else if (q === 'sissy'){ c('m', .04,.55,.04, 0,.98,.72, .15); c('m', .3,.03,.03, 0,1.22,.76); }
+    else if (q === 'ape'){ for (const x of [-1,1]) c('m', .03,.34,.03, x*.3,1.2,-.48) }
+    else if (q === 'scooter'){ c('r', .46,.8,.09, 0,.74,-.6, .12); c('r', .44,.07,.9, 0,.3,.0); c('r', .42,.36,.74, 0,.56,.52); c('c', .3,.06,.62, 0,.78,.5); }
+  }
+  return {P, ws:e.ws, k};
 }
-pieza(caja(.2,.05,.46), M.negro, 0,.72,-.8, .12);
-pieza(caja(.72,.045,.06), M.metal, 0,1.02,-.48);
+const MAT_P = {r:() => M.rojo, n:() => M.negro, m:() => M.metal, c:() => M.cuero, l:() => M.luz, f:() => matFaroMoto};
+const matFaroMoto = new THREE.MeshBasicMaterial({color:0xfff0cc});
+let carroM = null;
+function armarMoto(id){
+  if (carroM){ inclina.remove(carroM); carroM.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  carroM = new THREE.Group(); inclina.add(carroM);
+  const {P, ws, k} = piezasMoto(id);
+  for (const [t, mt, x,y,z, rx, a,b,d] of P){
+    const mesh = new THREE.Mesh(t === 'c' ? caja(a,b,d) : new THREE.SphereGeometry(1,8,6), MAT_P[mt]());
+    if (t === 's') mesh.scale.set(a,b,d);
+    mesh.position.set(x,y,z); mesh.rotation.x = rx; carroM.add(mesh);
+  }
+  ruedas[0].scale.set(1,ws,ws); ruedas[1].scale.set(1,ws,ws); ruedas[0].position.y = ruedas[1].position.y = .34*ws;
+  ruedas[1].position.z = -.75 - (k-1)*.6;
+  const e = estiloMoto(id); piloTrasero.position.set(0, e.yt, e.zt + .04);
+}
+const piloTrasero = halo(0xff2a1c, .9, .5, .85); inclina.add(piloTrasero);
+armarMoto('moto');
 let escMoto = null;
 function aplicarEscapeMoto(es, tam = 1){
-  if (escMoto) inclina.remove(escMoto);
+  if (escMoto && escMoto.parent) escMoto.parent.remove(escMoto);
   escMoto = new THREE.Group(); inclina.add(escMoto);
   const mat = (c, m = .85, r = .3) => new THREE.MeshStandardMaterial({color:c, metalness:m, roughness:r});
   const cr = M.metal, neg = mat(0x0a0a0c, .3, .6), tit = mat(0xc9a24a, .9, .25), azul = mat(0x4a63d8, .8, .3), t = tam;
@@ -2417,22 +2479,25 @@ function escapeMotoLista(es, t){
   if (es === 'mega') return [[cil(.06,.13,.56), '#8f9399', .2,.48,.68, rx], [cil(.1,.1,.02), NG, .2,.47,.965, rx]];
   return [[cil(.065,.085,.48), CR, .2,.46,.64, Math.PI/2 - .12]];
 }
-function formaMotoRival(pint, es, tam){
+function formaMotoRival(pint, es, tam, id){
   const GOMA_ = '#141416', ME = '#8d8f92', NE = '#26272b', TR = '#2d3743', CA = '#cfc8b8';
-  const rd = new THREE.CylinderGeometry(.34, .34, .13, 10);
+  const {P, ws, k} = piezasMoto(id || 'moto'), COL = {r:pint, n:NE, m:ME, c:'#1c1c1f', f:'#fff0cc'};
+  const rd = new THREE.CylinderGeometry(.34*ws, .34*ws, .13, 10);
   const solido = [
-    [rd, GOMA_, 0, .34, .72, 0, 0, Math.PI/2], [rd, GOMA_, 0, .34, -.75, 0, 0, Math.PI/2],
-    [caja(.28,.26,.66), NE, 0,.52,.02], [caja(.3,.22,.55), pint, 0,.84,-.2], [caja(.22,.13,.5), pint, 0,.82,.45, -.2],
-    [caja(.06,.74,.06), ME, -.13,.68,-.62, .36], [caja(.06,.74,.06), ME, .13,.68,-.62, .36], [caja(.72,.045,.06), ME, 0,1.02,-.48], [caja(.2,.08,.05), '#fff0cc', 0,.88,-.87],
+    [rd, GOMA_, 0, .34*ws, .72, 0, 0, Math.PI/2], [rd, GOMA_, 0, .34*ws, -.75 - (k-1)*.6, 0, 0, Math.PI/2],
     [caja(.34,.5,.22), TR, 0,1.25,.05, .4], [caja(.24,.25,.25), CA, 0,1.62,-.14], [caja(.09,.5,.09), TR, -.3,1.2,-.22, 1.0], [caja(.09,.5,.09), TR, .3,1.2,-.22, 1.0],
     [caja(.13,.5,.13), TR, -.22,.85,.1, -.5], [caja(.13,.5,.13), TR, .22,.85,.1, -.5],
   ];
+  const luz = [];
+  for (const [t, mt, x,y,z, rx, a,b,d] of P){
+    const geo = t === 'c' ? caja(a,b,d) : new THREE.SphereGeometry(1,8,6).scale(a,b,d);
+    (mt === 'l' ? luz : solido).push([geo, mt === 'l' ? '#ff2a1c' : COL[mt], x,y,z, rx]);
+  }
   solido.push(...escapeMotoLista(es || '', tam || 1));
-  const luz = [[caja(.17,.05,.03), '#ff2a1c', 0,.9,.8]];
   return {solido, luz};
 }
-function montarMotoRival(pint, matS, es, tam){
-  const f = formaMotoRival(pint, es, tam), m = new THREE.Group();
+function montarMotoRival(pint, matS, es, tam, id){
+  const f = formaMotoRival(pint, es, tam, id), m = new THREE.Group();
   for (const [piezas, mat] of [[f.solido, matS || matCarro], [f.luz, matLuz]]){ const malla = new THREE.Mesh(unir(piezas), mat); malla.frustumCulled = false; m.add(malla); }
   return m;
 }
@@ -2799,7 +2864,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212210214';
+const BUILD_ID = '20261212210718';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -2955,7 +3020,7 @@ function animarLuces(){
 function montarJugador(cfg){
   const g = new THREE.Group(), {w, l} = TIPOS[cfg.tipo], matS = MAT_ACAB[cfg.acabado] || matCarro;
   if (cfg.tipo === 'moto'){
-    g.add(montarMotoRival(cfg.pintura, matS, cfg.es, TAM_MOTO[cfg.id] || 1));
+    g.add(montarMotoRival(cfg.pintura, matS, cfg.es, TAM_MOTO[cfg.id] || 1, cfg.id));
     if (cfg.ne) g.add(crearNeon(w, l, cfg.ne, cfg.mo));
     return g;
   }
@@ -2980,6 +3045,7 @@ function reconstruirExterior(){
 function aplicarMoto(id){
   const mo = GARAJE.find(x => x.id === id) || GARAJE[0], e = est(mo.id), pr = PROP_MOTO[e.acabado] || PROP_MOTO.brillo;
   M.rojo.color.set(pinturaDe(mo.id)); M.rojo.roughness = pr[0]; M.rojo.metalness = pr[1];
+  armarMoto(mo.id);
   aplicarEscapeMoto(e.es, TAM_MOTO[mo.id] || 1);
   if (neonMoto){ moto.remove(neonMoto); neonMoto = null; }
   if (e.ne){ neonMoto = crearNeon(.5, 2.1, e.ne, e.mo); moto.add(neonMoto); }
