@@ -314,7 +314,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v45</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v46</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -368,7 +368,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v45 · 12/12 20:51</div>
+<div id="version">v46 · 12/12 20:56</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2362,6 +2362,8 @@ function sanearPro(P){
   return P;
 }
 PRO = sanearPro(PRO);
+// Regalo único: quien ya tenía partidas guardadas recibe 25.000 monedas (la bandera impide repetirlo)
+if (!PRO.bono25k){ PRO.bono25k = true; if (PRO.xp > 0 || (PRO.st && PRO.st.carreras > 0) || Object.keys(PRO.logros || {}).length){ PRO.monedas += 25000; PRO._regalo = 25000; } try{ localStorage.setItem('autopista.pro', JSON.stringify(PRO)); }catch(e){} }
 const guardarPro = () => { try{ localStorage.setItem('autopista.pro', JSON.stringify(PRO)); }catch(e){} if (typeof respaldar === 'function') respaldar(); };
 
 /* ----- Nivel y XP ----- */
@@ -2725,6 +2727,7 @@ function iniciarAjustes(){
   $('bAjustes').addEventListener('click', () => { activarSonido(); $('ajustes').hidden = false; });
   $('ajCerrar').addEventListener('click', () => { $('ajustes').hidden = true; });
 }
+setTimeout(() => { if (PRO._regalo){ const g = PRO._regalo; delete PRO._regalo; guardarPro(); try{ pintarCabecera(); avisar('🎁 +🪙' + num.format(g), 'regalo por tus partidas', '#ffe08a'); }catch(e){} } }, 1800);
 
 /* ---------- Guardado profesional: copia en IndexedDB, recuperación automática, código de guardado y almacenamiento persistente ---------- */
 const CLAVES_GUARDADO = ['autopista.pro', 'autopista.ajustes', 'autopista.record', 'autopista.caballito', 'autopista.vehiculo', 'autopista.camara', 'autopista.camara.moto', 'autopista.camara.coche', 'autopista.directo'];
@@ -2796,7 +2799,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212205106';
+const BUILD_ID = '20261212205615';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
