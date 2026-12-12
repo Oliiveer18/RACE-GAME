@@ -298,7 +298,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v25</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v26</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -352,7 +352,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v25 · 12/12 00:16</div>
+<div id="version">v26 · 12/12 00:22</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -1037,7 +1037,7 @@ function estiloExtra(J, tipo, col, w, l, z, p){
   const T = TOPES[tipo], R = TRAS[tipo], CARB = '#141416', vc = J.vc || '#ffffff';
   if (!T) return;
   const franja = (r, ancho) => r && p.push([caja(ancho, .014, r[2] - r[1]), vc, 0, r[0] + .01, (r[1] + r[2])/2]);
-  const yS = tipo === 'suv' ? .8 : .66;
+  const yS = (DET[tipo] && DET[tipo].yb > 1) ? .8 : .66;
   if (J.vi === 'lat') for (const s of [-1,1]) p.push([caja(.02,.12,l*.72), vc, s*(w + .004), yS, 0]);
   if (J.vi === 'dob') for (const s of [-1,1]) for (const d of [-.07,.07]) p.push([caja(.02,.045,l*.72), vc, s*(w + .004), yS + d, 0]);
   if (J.vi === 'cen'){ franja(T.c, .42); franja([T.t[0], T.t[1], T.t[2]], .42); franja(T.m, .42); }
@@ -1107,8 +1107,8 @@ function detalleJug(tipo, col, w, l, z, p, n, J){
   if (D.barra) n.push([caja(w*1.5,.035,.03), ROJO, 0, D.yl + .03, z + .035]);
   else n.push([caja(.16,.035,.03), ROJO, 0, D.yl + .06, z + .035]);
   if (D.dif) p.push([caja(w*1.3,.09,.24), NEGRO, 0, .33, z - .08]);
-  const ne = D.esc || 1, xs = ne === 1 ? [w*.5] : ne === 2 ? [-w*.36, w*.36] : [-w*.42, -w*.24, w*.24, w*.42];
-  escapesCoche(J.es || '', D.tam || 1, ne === 1 ? [-w*.5] : xs, z, p);
+  const ne = D.esc === 0 ? 0 : (D.esc || 1), xs = ne === 1 ? [w*.5] : ne === 2 ? [-w*.36, w*.36] : [-w*.42, -w*.24, w*.24, w*.42];
+  if (ne) escapesCoche(J.es || '', D.tam || 1, ne === 1 ? [-w*.5] : xs, z, p);
   // Placa de lunas oscuras entre puertas y techo: embellecedor del techo
   if (T) p.push([caja(w*1.5,.012,.012), NEGRO, 0, T.t[0] + .005, T.t[1] + .02]);
 }
@@ -1131,7 +1131,9 @@ function formaVehiculo(tipo, col, extra){
            [caja(.34,.14,.05), FAR, -(w-.3), .8, -z-.02], [caja(.34,.14,.05), FAR, w-.3, .8, -z-.02]);
   } else if (COCHES_JUG[tipo]){
     const q = COCHES_JUG[tipo];
-    p.push([perfil(q.cuerpo(z), w, .05), col, 0,0,0], [perfil(q.cab, w*.86, .02), VID, 0,0,0], [caja(w*1.72,.07,q.techo[0]), col, 0, q.cab[1][1] + .01, q.techo[1]], [caja(w*2.02,.22,l*.99), PLAST, 0,.42,0]);
+    p.push([perfil(q.cuerpo(z), w, .05), col, 0,0,0], [perfil(q.cab, w*.86, .02), VID, 0,0,0], ...(q.abierto ? [] : [[caja(w*1.72,.07,q.techo[0]), col, 0, q.cab[1][1] + .01, q.techo[1]]]), [caja(w*2.02,.22,l*.99), PLAST, 0,.42,0]);
+    if (q.cargo){ const C = q.cargo, cl = C.z1 - C.z0, zc2 = (C.z0 + C.z1)/2; p.push([caja(w*1.7,.05,cl), '#1a1a1c', 0, C.y - .12, zc2], [caja(.05,.3,cl), col, -w*.85, C.y + .02, zc2], [caja(.05,.3,cl), col, w*.85, C.y + .02, zc2], [caja(w*1.7,.3,.05), col, 0, C.y + .02, C.z0], [caja(w*1.7,.28,.05), col, 0, C.y + .01, C.z1]); }
+    if (q.abierto) for (const s of [-1,1]) p.push([caja(.3,.32,.5), '#2a2a2c', s*w*.4, q.cab[0][1] + .16, (q.cab[1][0] + q.cab[2][0])/2 + .4]);
     for (const s of [-1,1]){ pilar(s*w*.87, q.cab[0], q.cab[1]); pilar(s*w*.87, q.cab[2], q.cab[3], .12); }
     if (q.alerón) p.push([caja(w*1.9,.05,.5), '#151517', 0,1.0,z-.2], [caja(.07,.3,.12), '#151517', -w*.6,.85,z-.2], [caja(.07,.3,.12), '#151517', w*.6,.85,z-.2]);
     n.push([caja(.44,.14,.05), ROJO, -(w-.34), q.luz, z+.02], [caja(.44,.14,.05), ROJO, w-.34, q.luz, z+.02], [caja(.5,.14,.04), PLACA, 0,.62,z+.025],
@@ -1214,6 +1216,8 @@ let proximo = 0;
 const velJugador = () => Math.max(76, (E.stats && E.stats.vmax) || 76);
 const llegada = (z, v) => Math.max(-z, 0) / Math.max(velJugador() - v, 8);
 // z es la posición respecto a quien mira (ref = su distancia recorrida); en online hay dos "ref": tú y tu amigo
+// Los coches nacen siempre más allá de la bruma, así entran en pantalla saliendo de la niebla y nunca aparecen de golpe
+const distAparicion = () => Math.max(300 + Math.max(0, velJugador() - 76)*3, scene.fog.far*1.06 + 12);
 function aparecer(z, ref = E.dist){
   const carril = Math.floor(Math.random()*4), s = ref - z;
   if (coches.some(c => (c.carril === carril || c.destino === carril) && Math.abs(c.s - s) < 26 + c.l/2)) return;
@@ -1258,11 +1262,11 @@ function moverTrafico(dt, jugando){
   const remoto = NET.rol === 'invitado';   // el invitado no inventa tráfico: lo recibe del anfitrión
   if (jugando && !remoto){
     proximo -= Math.max(E.v - 20, 8)*dt;   // la separación cuenta metros de aproximación, no de recorrido
-    if (proximo <= 0){ aparecer(-(300 + Math.max(0, velJugador() - 76)*3) - Math.random()*30); proximo = lerp(26, 20, dificultad) + Math.random()*14; }
+    if (proximo <= 0){ aparecer(-distAparicion() - Math.random()*30); proximo = lerp(26, 20, dificultad) + Math.random()*14; }
   }
   if (NET.rol === 'anfitrion' && NET.rival.activo && NET.carrera){
     proximoRival -= Math.max(NET.rival.v - 20, 8)*dt;
-    if (proximoRival <= 0){ aparecer(-300 - Math.random()*30, NET.rival.s); proximoRival = lerp(26, 20, dificultad) + Math.random()*14; }
+    if (proximoRival <= 0){ aparecer(-distAparicion() - Math.random()*30, NET.rival.s); proximoRival = lerp(26, 20, dificultad) + Math.random()*14; }
   }
   for (let i = coches.length-1; i >= 0; i--){
     const c = coches[i];
@@ -1294,6 +1298,68 @@ function moverTrafico(dt, jugando){
     const lejos = NET.rol ? (c.s < Math.min(E.dist, NET.rival.activo ? NET.rival.s : 1e9) - 130 || c.s > Math.max(E.dist, NET.rival.activo ? NET.rival.s : 0) + 420) : (c.z > 130 || c.z < -380);
     if (lejos) quitarCoche(i);
   }
+}
+
+/* ---------- Catálogo de vehículos nuevos (nombres inventados) ----------
+   Coches: g = geometría (w ancho, l largo, hb cintura, ry techo, nose morro, tail cola, f = [parabrisas, techo delante, techo detrás, luneta] como fracción de l)
+   Stats: [vmax, acel, giro, turbo, freno] */
+const CAT_COCHES = [
+  {id:'mini',    nombre:'Mini Urbano',        nivel:2,  precio:900,    clase:1, st:[70,24,1.2,.95,1.0],  nota:'diminuto y ágil',        color:'#e8b020', snd:'peq',  g:{w:.8, l:3.3,hb:.86,ry:1.38,nose:.72,tail:.86,f:[.30,.42,.80,.92]}, x:{tam:.7}},
+  {id:'familiar',nombre:'Familiar 7P',        nivel:4,  precio:2500,   clase:1, st:[74,25,.95,1,1.05],   nota:'estable y espacioso',    color:'#4a6f5a', snd:'peq',  g:{w:.92,l:4.9,hb:.9, ry:1.42,nose:.74,tail:.92,f:[.33,.46,.88,.97]}, x:{tam:.8}},
+  {id:'pickup',  nombre:'Pickup Trabajo',     nivel:6,  precio:4200,   clase:1, st:[73,25,.92,1,1.0],    nota:'robusta, con caja',      color:'#b5542a', snd:'diesel',g:{w:1.0,l:5.2,hb:1.0, ry:1.62,nose:.8, tail:1.0,f:[.28,.37,.58,.62]}, x:{tam:.9, cargo:[.64,.98]}},
+  {id:'clasico', nombre:'Clásico 70',         nivel:9,  precio:5200,   clase:1, st:[75,27,1.05,1,1.0],   nota:'con carácter',           color:'#c0392b', snd:'v8',   g:{w:.92,l:4.5,hb:.86,ry:1.3, nose:.66,tail:.84,f:[.36,.47,.68,.82]}, x:{tam:.9, esc:2}},
+  {id:'coupe',   nombre:'Coupé Sport',        nivel:11, precio:7500,   clase:2, st:[80,30,1.12,1.05,1.05],nota:'bajo y ágil',           color:'#2f6fe0', snd:'l4',   g:{w:.93,l:4.4,hb:.82,ry:1.24,nose:.62,tail:.8, f:[.38,.49,.70,.86]}, x:{tam:.95}},
+  {id:'rally',   nombre:'Rally WRX',          nivel:14, precio:10500,  clase:2, st:[81,33,1.2,1.1,1.1],  nota:'agarra en mojado',       color:'#1d4fb8', snd:'boxer',g:{w:.94,l:4.1,hb:.86,ry:1.36,nose:.7, tail:.92,f:[.32,.42,.74,.93]}, x:{tam:1.0, alero:true, capo:true}},
+  {id:'todoterreno',nombre:'4x4 Expedición',  nivel:16, precio:12500,  clase:2, st:[76,26,1.0,1.05,1.15],nota:'se agarra a todo',       color:'#5a6b3a', snd:'diesel',g:{w:1.0,l:4.4,hb:1.08,ry:1.8, nose:.88,tail:1.08,f:[.30,.38,.86,.97]}, x:{tam:.9}},
+  {id:'cabrio',  nombre:'Cabrio Roadster',    nivel:20, precio:18000,  clase:2, st:[82,32,1.18,1.05,1.05],nota:'techo abierto',         color:'#d8d4c8', snd:'l4',   g:{w:.93,l:4.3,hb:.84,ry:1.12,nose:.64,tail:.82,f:[.38,.46,.52,.56]}, x:{tam:.95, abierto:true}},
+  {id:'hothatch',nombre:'Hot Hatch R',        nivel:23, precio:21000,  clase:2, st:[83,35,1.2,1.1,1.1],  nota:'pequeño y rabioso',      color:'#ff5a1f', snd:'l4t',  g:{w:.9, l:3.9,hb:.86,ry:1.34,nose:.7, tail:.94,f:[.33,.43,.78,.94]}, x:{tam:.95, alero:true, esc:2}},
+  {id:'van',     nombre:'Van Turbo',          nivel:27, precio:24000,  clase:2, st:[78,30,.9,1.15,1.0],  nota:'carga y nitro',          color:'#9aa3a8', snd:'diesel',g:{w:1.0,l:4.9,hb:1.05,ry:1.75,nose:.82,tail:1.05,f:[.26,.34,.90,.97]}, x:{tam:.95}},
+  {id:'muscle69',nombre:'Muscle 69',          nivel:30, precio:30000,  clase:3, st:[85,37,.95,1.1,1.0],  nota:'V8 de los de antes',     color:'#e0a020', snd:'v8',   g:{w:1.0,l:5.0,hb:.92,ry:1.3, nose:.72,tail:.9, f:[.38,.48,.66,.80]}, x:{tam:1.2, capo:true, esc:2}},
+  {id:'gt',      nombre:'GT Gran Turismo',    nivel:33, precio:38000,  clase:3, st:[87,38,1.15,1.1,1.15],nota:'largos viajes, rápido',  color:'#2c3e50', snd:'v8',   g:{w:.96,l:4.7,hb:.84,ry:1.24,nose:.6, tail:.82,f:[.40,.52,.70,.88]}, x:{tam:1.1, esc:2, dif:true, barra:true}},
+  {id:'pickupv8',nombre:'Pickup 4x4 V8',      nivel:36, precio:42000,  clase:3, st:[84,36,.9,1.15,1.1],  nota:'bestia de carga',        color:'#1b1b1d', snd:'v8',   g:{w:1.05,l:5.5,hb:1.1,ry:1.75,nose:.88,tail:1.1,f:[.27,.36,.55,.60]}, x:{tam:1.15, cargo:[.62,1.08], esc:2, capo:true}},
+  {id:'sedanx',  nombre:'Sedán Ejecutivo S',  nivel:40, precio:52000,  clase:3, st:[88,38,1.05,1.1,1.2], nota:'lujo veloz',             color:'#0e1a2b', snd:'v6',   g:{w:.95,l:4.9,hb:.9, ry:1.38,nose:.7, tail:.92,f:[.34,.46,.70,.86]}, x:{tam:1.0, esc:2, barra:true}},
+  {id:'suvdep',  nombre:'SUV Deportivo',      nivel:44, precio:62000,  clase:3, st:[86,39,1.0,1.15,1.2], nota:'escudo: aguanta 1 choque',color:'#3a3d40',snd:'v6',   g:{w:1.02,l:4.8,hb:1.04,ry:1.7,nose:.8, tail:1.0,f:[.30,.40,.82,.96]}, x:{tam:1.0, esc:2, barra:true, dif:true, escudo:1}},
+  {id:'coupev8', nombre:'Coupé V8 Racing',    nivel:48, precio:75000,  clase:3, st:[91,42,1.15,1.15,1.15],nota:'potencia pura',         color:'#8a1f1f', snd:'v8',   g:{w:.98,l:4.7,hb:.88,ry:1.28,nose:.66,tail:.86,f:[.38,.50,.70,.85]}, x:{tam:1.2, capo:true, esc:2, dif:true, barra:true}},
+  {id:'targa',   nombre:'Targa Spirit',       nivel:52, precio:95000,  clase:4, st:[93,44,1.25,1.2,1.2], nota:'equilibrio perfecto',    color:'#e0b020', snd:'boxer',g:{w:.96,l:4.4,hb:.8, ry:1.2, nose:.6, tail:.78,f:[.40,.50,.68,.86]}, x:{tam:1.05, esc:2, dif:true, barra:true, tomas:true}},
+  {id:'berlina', nombre:'Berlina Lujo',       nivel:58, precio:120000, clase:4, st:[94,43,1.1,1.2,1.25], nota:'confort a 300',          color:'#c9c3b5', snd:'v12',  g:{w:.98,l:5.2,hb:.92,ry:1.4, nose:.72,tail:.94,f:[.33,.45,.72,.88]}, x:{tam:1.1, esc:2, barra:true}},
+  {id:'gt3',     nombre:'GT3 Circuito',       nivel:62, precio:150000, clase:4, st:[95,46,1.3,1.2,1.25], nota:'nacido para la pista',   color:'#ffffff', snd:'boxer',g:{w:1.0,l:4.5,hb:.78,ry:1.16,nose:.56,tail:.8, f:[.42,.52,.68,.88]}, x:{tam:1.15, alero:true, esc:2, dif:true, barra:true, tomas:true}},
+  {id:'clasicogt',nombre:'Clásico GT 60',     nivel:68, precio:190000, clase:4, st:[94,43,1.2,1.2,1.1],  nota:'leyenda restaurada',     color:'#a31d1d', snd:'v12',  g:{w:.95,l:4.3,hb:.8, ry:1.2, nose:.58,tail:.76,f:[.38,.50,.66,.84]}, x:{tam:1.1, esc:2}},
+  {id:'mid',     nombre:'Motor Central V10',  nivel:72, precio:250000, clase:4, st:[98,48,1.3,1.3,1.3],  nota:'motor tras el piloto',   color:'#7ad020', snd:'v10',  g:{w:1.02,l:4.5,hb:.74,ry:1.1, nose:.52,tail:.74,f:[.40,.50,.66,.90]}, x:{tam:1.2, alero:true, esc:2, dif:true, barra:true, tomas:true}},
+  {id:'hiper',   nombre:'Hiperdeportivo H1',  nivel:78, precio:330000, clase:5, st:[103,52,1.35,1.3,1.35],nota:'el límite de la carretera',color:'#d8741f',snd:'v12', g:{w:1.04,l:4.6,hb:.7, ry:1.06,nose:.48,tail:.72,f:[.42,.52,.66,.90]}, x:{tam:1.25, alero:true, esc:4, dif:true, barra:true, tomas:true}},
+  {id:'lmp',     nombre:'Prototipo Le Mans',  nivel:84, precio:420000, clase:5, st:[108,55,1.4,1.35,1.4],nota:'tecnología de competición',color:'#1d9bd8',snd:'v10',  g:{w:1.06,l:4.8,hb:.66,ry:1.0, nose:.44,tail:.7, f:[.44,.54,.64,.92]}, x:{tam:1.3, alero:true, esc:4, dif:true, barra:true, tomas:true}},
+  {id:'electrico',nombre:'Eléctrico Volt',    nivel:90, precio:520000, clase:5, st:[112,58,1.4,1.4,1.45],nota:'par instantáneo, sin escape',color:'#00e5ff',snd:'ele', g:{w:.98,l:4.6,hb:.78,ry:1.16,nose:.56,tail:.78,f:[.38,.50,.72,.90]}, x:{tam:1.0, barra:true, dif:true, electrico:true, tomas:true}},
+  {id:'buggy',   nombre:'Buggy Dunas',        nivel:38, precio:46000,  clase:3, st:[82,38,1.25,1.1,1.1], nota:'ligero, brinca como nadie',color:'#e8e030',snd:'l4t',  g:{w:.9, l:3.6,hb:.9, ry:1.28,nose:.78,tail:.9, f:[.38,.46,.60,.74]}, x:{tam:.9, abierto:true, esc:2}},
+];
+const CAT_MOTOS = [
+  {id:'scooter', nombre:'Scooter Urbano',     nivel:2,  precio:800,    clase:1, st:[66,22,1.3,.95,1.0],  nota:'de ciudad, muy ágil',    color:'#e8b020', snd:'sco',  tam:.7},
+  {id:'trail',   nombre:'Trail Aventura',     nivel:8,  precio:5200,   clase:1, st:[72,26,1.05,1,1.05],  nota:'va por donde sea',       color:'#d8741f', snd:'mono', tam:.95},
+  {id:'cafe',    nombre:'Café Racer',         nivel:11, precio:8200,   clase:2, st:[78,29,1.1,1.05,1.05],nota:'estilo clásico',         color:'#1f6f55', snd:'bic',  tam:.9},
+  {id:'chopper', nombre:'Chopper Custom',     nivel:17, precio:13500,  clase:2, st:[75,30,.9,1.05,1.0],  nota:'estable y con presencia',color:'#8a1f1f', snd:'vtw',  tam:1.1},
+  {id:'enduro',  nombre:'Enduro Cross',       nivel:20, precio:16000,  clase:2, st:[77,31,1.15,1.05,1.1],nota:'ligera y saltarina',     color:'#ff5a1f', snd:'mono', tam:.95},
+  {id:'naked900',nombre:'Naked 900',          nivel:28, precio:24000,  clase:3, st:[85,37,1.15,1.1,1.1], nota:'potencia sin carenado',  color:'#2c3e50', snd:'tri',  tam:1.0},
+  {id:'sport600',nombre:'Supersport 600',     nivel:34, precio:36000,  clase:3, st:[88,38,1.2,1.1,1.15], nota:'ágil en curva',          color:'#e8e8e8', snd:'l4m',  tam:1.0},
+  {id:'tourer',  nombre:'Gran Turismo Tourer',nivel:42, precio:55000,  clase:3, st:[86,36,1.0,1.1,1.2],  nota:'confort y maletas',      color:'#3a3d40', snd:'bic',  tam:1.15},
+  {id:'hypernaked',nombre:'Hypernaked V4',    nivel:55, precio:105000, clase:4, st:[94,44,1.25,1.2,1.2], nota:'brutal y nerviosa',      color:'#d8741f', snd:'v4',   tam:1.1},
+  {id:'superbike2',nombre:'Superbike R',      nivel:65, precio:170000, clase:4, st:[98,47,1.3,1.25,1.25],nota:'de pista homologada',    color:'#c0392b', snd:'l4m',  tam:1.15},
+  {id:'pista',   nombre:'Pista RR',           nivel:78, precio:320000, clase:5, st:[103,51,1.35,1.3,1.3],nota:'sólo para circuito',     color:'#1d9bd8', snd:'v4',   tam:1.2},
+  {id:'hipermoto',nombre:'Hypermoto Élite',   nivel:88, precio:480000, clase:5, st:[108,55,1.4,1.35,1.4],nota:'la cima de las motos',   color:'#7ad020', snd:'v4',   tam:1.25},
+];
+const CLASE_CAT = {}, SND_CAT = {};
+for (const c of [...CAT_COCHES, ...CAT_MOTOS]){ CLASE_CAT[c.id] = c.clase; SND_CAT[c.id] = c.snd; }
+const entradaGaraje = (c, tipo) => ({id:c.id, nombre:c.nombre, tipo, nivel:c.nivel, precio:c.precio, base:{vmax:c.st[0], acel:c.st[1], giro:c.st[2], turbo:c.st[3], freno:c.st[4]}, nota:c.nota, color:c.color, escudo:c.x && c.x.escudo, electrico:c.x && c.x.electrico});
+// Registra la carrocería de cada coche en las tablas del generador
+for (const c of CAT_COCHES){
+  const {w, l, hb, ry, nose, tail, f} = c.g, z = l/2, x = c.x || {};
+  const cf0 = -z + f[0]*l, cf1 = -z + f[1]*l, cr1 = -z + f[2]*l, cr0 = -z + f[3]*l;
+  TIPOS[c.id] = {w, l};
+  COCHES_JUG[c.id] = {
+    cuerpo: zz => [[-zz,.3],[-zz,nose],[-zz+.3,nose + .12],[cf0 - .1,hb],[cr0 - .2,hb],[zz,tail],[zz,.3]],
+    cab: x.abierto ? [[cf0,hb],[cf1,ry],[cf1 + .08,ry],[cf1 + .2,hb]] : [[cf0,hb],[cf1,ry],[cr1,ry],[cr0,hb]],
+    techo: [cr1 - cf1 + .1, (cf1 + cr1)/2], luz: hb - .08, alerón: !!x.alero, abierto: !!x.abierto,
+    cargo: x.cargo ? {z0:-z + x.cargo[0]*l, z1:z - .05, y:x.cargo[1]} : null};
+  TOPES[c.id] = {c:[hb + .005, -z + .35, cf0 - .1], t:[ry + .05, cf1, cr1], m:(x.abierto || x.cargo) ? null : [tail, cr0, z - .05]};
+  TRAS[c.id] = {y:hb, z:z - .25};
+  DET[c.id] = {yb:hb, z0:cf0, z1:cr0, yl:hb - .12, ca:hb - .1, capo:x.capo, esc:x.electrico ? 0 : (x.esc || 1), dif:x.dif, barra:x.barra, tomas:x.tomas, tam:x.tam || 1};
 }
 
 /* ---------- Coche del jugador: exterior y cabina en primera persona ---------- */
@@ -2131,6 +2197,7 @@ const GARAJE = [
   {id:'suv',       nombre:'SUV Blindado',   tipo:'suv',       nivel:12, precio:9000,  base:{vmax:74, acel:24, giro:.9,   turbo:1.0, freno:1.1}, nota:'escudo: aguanta 1 choque', color:'#3a3d40', escudo:1},
   {id:'deportivo', nombre:'Deportivo',      tipo:'deportivo', nivel:18, precio:16000, base:{vmax:84, acel:36, giro:1.15, turbo:1.1, freno:1.1}, nota:'rápido y preciso', color:'#e0b020'},
   {id:'super',     nombre:'Superdeportivo', tipo:'super',     nivel:25, precio:40000, base:{vmax:90, acel:42, giro:1.25, turbo:1.2, freno:1.2}, nota:'lo máximo', color:'#8a3ad6'},
+  ...CAT_COCHES.map(c => entradaGaraje(c, c.id)), ...CAT_MOTOS.map(c => entradaGaraje(c, 'moto')),
 ];
 const NOMBRES_ZONA = ['Ciudad', 'Túnel', 'Puente', 'Tormenta'];
 const MISIONES_POOL = [
@@ -2193,10 +2260,11 @@ function aplicarStats(){
 // Potencia del escape 0..1: crece con el vehículo (aceleración base) y con el nivel de la mejora de Motor
 function potEscape(id){
   const c = GARAJE.find(x => x.id === id) || GARAJE[1], st = piezasDe(id)[0] || 0;
+  if (c.electrico) return .04;
   return clamp((c.base.acel - 24)/18*.65 + st/5*.35, .04, 1);
 }
 // Clase de cada vehículo: limita hasta dónde se puede mejorar y qué piezas admite (realista y progresivo)
-const CLASE = {moto:1, sedan:1, hatch:2, naked:2, muscle:3, suv:3, sport:4, deportivo:4, superbike:5, super:5};
+const CLASE = Object.assign({moto:1, sedan:1, hatch:2, naked:2, muscle:3, suv:3, sport:4, deportivo:4, superbike:5, super:5}, CLASE_CAT);
 const CLASE_NOM = ['', 'Básico', 'Compacto', 'Potente', 'Deportivo', 'Élite'];
 const topeEtapa = (id) => Math.min(5, (CLASE[id] || 1) + 2);
 const costePieza = (pz, nv) => Math.round(pz.base*Math.pow(1.7, nv));
@@ -2571,7 +2639,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212001648';
+const BUILD_ID = '20261212002205';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -2762,7 +2830,7 @@ function aplicarMoto(id){
 const CLASE_MIN = {'al:gt':3, 'kt:1':2, 'kt:2':4, 'es:dep':2, 'es:doble':2, 'es:cuad':3, 'es:gran':3, 'es:tit':4, 'es:cent':5,
                    'm:es:alto':2, 'm:es:dob':3, 'm:es:tit':4, 'm:es:mega':5, 'm:es:cor':1};
 const claseMin = (k, v) => CLASE_MIN[(E.vehiculo === 'moto' ? 'm:' : '') + k + ':' + v] || 1;
-const TAM_MOTO = {moto:.85, naked:.95, sport:1.08, superbike:1.2};
+const TAM_MOTO = Object.assign({moto:.85, naked:.95, sport:1.08, superbike:1.2}, Object.fromEntries(CAT_MOTOS.map(m => [m.id, m.tam])));
 const nomPieza = (pz, nv) => (pz.nom && pz.nom[nv]) || ('Nivel ' + nv);
 function deltas(id, i){
   const p = piezasDe(id), q = p.slice(); q[i]++;
@@ -3176,6 +3244,8 @@ function mezclarZonas(d, dt){
   scene.fog.color.lerpColors(A.niebla, Bz.niebla, t);
   scene.fog.near = mixN(za.niebla[1], zb.niebla[1], t)*(1 - .55*bump);
   scene.fog.far = mixN(za.niebla[2], zb.niebla[2], t)*(1 - .68*bump);
+  // A mucha velocidad la bruma se aleja: se ve venir el tráfico con tiempo (el mismo aire, pero con más visibilidad cuanto más corres)
+  { const kv = clamp((E.v - 40)/50, 0, 1)*(tunel ? .2 : 1); scene.fog.near *= 1 + .45*kv; scene.fog.far *= 1 + .6*kv; }
   hemi.color.lerpColors(A.luzA, Bz.luzA, t); hemi.groundColor.lerpColors(A.luzB, Bz.luzB, t);
   const sombra = !tunel ? bump : 0;   // en pasos al aire libre el sol no entra bajo la cubierta
   hemi.intensity = mixN(za.luz[2], zb.luz[2], t)*(1 - .4*sombra);
