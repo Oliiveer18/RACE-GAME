@@ -314,7 +314,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v44</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v45</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -368,7 +368,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v44 · 12/12 20:47</div>
+<div id="version">v45 · 12/12 20:51</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2796,7 +2796,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212204729';
+const BUILD_ID = '20261212205106';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
@@ -3623,6 +3623,18 @@ for (const ev of ['pointerup','pointercancel']) addEventListener(ev, e => { ptDo
 addEventListener('pointerdown', e => { const el = _capt.get(e.pointerId); if (el){ try{ el.releasePointerCapture(e.pointerId); }catch(x){} _capt.delete(e.pointerId); } }, true);
 // Si el navegador suelta la "captura" del dedo sin que el dedo se haya levantado (avisos, banners, capas nuevas…), se vuelve a capturar en vez de soltar el mando
 const sigueApoyado = (el, e) => { if (!ptDown.has(e.pointerId)) return false; try{ el.setPointerCapture(e.pointerId); return true; }catch(x){ return false; } };   // dedos que la pantalla dice que hay ahora mismo
+let _tocoTactil = false;   // el último dedo fue táctil (en ratón/lápiz no hay eventos de toque con los que contrastar)
+addEventListener('pointerdown', e => { _tocoTactil = e.pointerType === 'touch'; }, true);
+// Rescate de menús: si un dedo quedó "capturado" por el volante, el toque llega al volante y no al botón del menú. Si hay un menú delante, se pulsa el botón que hay bajo el dedo
+addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch') return;
+  const t = e.target; if (!t || !t.closest || !t.closest('#tactil')) return;
+  if (['menu', 'online', 'garaje', 'ajustes', 'eleccion'].every(id => { const m = document.getElementById(id); return !m || m.hidden; })) return;
+  liberarCapturas();
+  const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => !x.closest('#tactil'));
+  const bt = el && el.closest && el.closest('button, [data-act], .btn, label, input, a');
+  if (bt && !bt.disabled){ try{ bt.click(); }catch(x){} }
+}, true);
 let soltarTactil = () => {}, vigilarTactil = () => {};   // suelta volante y botones táctiles (se define abajo)
 const MAPA = {ArrowLeft:'izq',KeyA:'izq',ArrowRight:'der',KeyD:'der',ArrowUp:'gas',KeyW:'gas',ArrowDown:'freno',KeyS:'freno',Space:'turbo',ShiftLeft:'cab',ShiftRight:'cab',KeyE:'cab'};
 addEventListener('keydown', e => {
@@ -3704,14 +3716,14 @@ for (const b of document.querySelectorAll('#tactil button')){
     if ((!document.getElementById('menu').hidden || E.vistaMenu || !document.getElementById('online').hidden) && (id !== null || _capt.size || dedo.giroA || dedo.turbo || dedo.gas)) soltarTactil();
     if (!ptDown.size && _capt.size) liberarCapturas();
     // Nada tocando la pantalla (ni eventos de puntero ni de toque) pero el juego cree que hay algo pulsado: se suelta
-    if (!ptDown.size && !nToques && ahora - tToque > 200 && ahora - tDown > 200 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab || dedo.giroA)) soltarTactil();
+    if (_tocoTactil && !nToques && ahora - tToque > 250 && ahora - tDown > 250 && (id !== null || dedo.turbo || dedo.gas || flags.btnFreno || flags.btnCab || flags.pedalCab || dedo.giroA)) { soltarTactil(); ptDown.clear(); activos.clear(); }
     // giro/frenos de zona sin dedo que los sostenga
     if (id === null && (dedo.giroA || flags.zonaFreno || flags.zonaCab)){ dedo.giroA = 0; flags.zonaFreno = flags.zonaCab = false; sincronizar(); }
   };
   addEventListener('blur', () => { if (!nToques && !ptDown.size) soltarTactil(); });
   addEventListener('pagehide', () => soltarTactil());
   document.addEventListener('visibilitychange', () => soltarTactil());
-  for (const ev of ['touchstart','touchmove','touchend','touchcancel']) addEventListener(ev, e => { nToques = e.touches.length; tToque = performance.now(); if (!nToques && (ev === 'touchend' || ev === 'touchcancel')) soltarTactil(); }, {capture:true, passive:true});
+  for (const ev of ['touchstart','touchmove','touchend','touchcancel']) addEventListener(ev, e => { nToques = e.touches.length; tToque = performance.now(); if (!nToques){ ptDown.clear(); activos.clear(); liberarCapturas(); if (ev === 'touchend' || ev === 'touchcancel') soltarTactil(); } }, {capture:true, passive:true});
 }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') dedo.auto = true; }, true);
 addEventListener('contextmenu', e => e.preventDefault());
