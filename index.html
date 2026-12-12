@@ -313,7 +313,7 @@ body.enmenu #mon{visibility:hidden}
 
 <div id="online" hidden>
   <div class="caja">
-    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v42</small></h2>
+    <h2>👥 ONLINE <small style="font-size:11px;opacity:.6">v43</small></h2>
     <div id="onInicio">
       <button id="onCrear">CREAR PARTIDA</button>
       <p class="nota">o entra con el código de tu amigo</p>
@@ -367,7 +367,7 @@ body.directo #menu{padding-top:calc(env(safe-area-inset-top) + 8%)}
   #resumen b{font-size:38px}
 }
 </style>
-<div id="version">v42 · 12/12 20:35</div>
+<div id="version">v43 · 12/12 20:37</div>
 <div id="menu">
   <div class="arriba">
     <h1 id="titulo">AUTOPISTA<em>AL LÍMITE</em></h1>
@@ -2115,7 +2115,7 @@ function ponerRival(){ if (!NET.rival.mesh) aspectoRival(); }
 function comenzarCarrera(){
   ponerRival();
   NET.quieroRev = false; NET.elQuiereRev = false; $('onEmpezar').disabled = false;
-  Object.assign(NET, {carrera:true, terminado:false, ganador:null, tEstado:0, tTrafico:0, llegue:false, tYo:0, tEl:0});
+  Object.assign(NET, {carrera:true, terminado:false, ganador:null, tEstado:0, tTrafico:0, llegue:false, tEspera:0, tFinOk:0, tYo:0, tEl:0});
   Object.assign(NET.rival, {s:0, v:0, f:false, llego:false, visto:false, activo:!!NET.conn});
   onPanel(null); $('menu').hidden = true; $('rivalHud').hidden = false;
   reiniciar();
@@ -2163,7 +2163,7 @@ function reaparecer(){
 const yoGano = () => NET.tYo < NET.tEl || (NET.tYo === NET.tEl && NET.rol === 'anfitrion');
 function llegarMeta(){
   if (NET.llegue || NET.terminado) return;
-  NET.llegue = true; NET.tYo = +Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000).toFixed(3);
+  NET.tEspera = 0; NET.llegue = true; NET.tYo = +Math.max(1, (performance.now() - (NET.t0 || performance.now()))/1000).toFixed(3);
   enviar({k:'llego', t:NET.tYo});
   if (NET.tEl) return terminar(yoGano());
   E.jugando = false; fanfarria(1); vibrar(.8, .8, 250);
@@ -2189,6 +2189,20 @@ function terminar(yo, abandono){
   else onEstado(NET.quieroRev ? 'Esperando a tu amigo…' : (NET.elQuiereRev ? '🔥 ¡Tu amigo quiere revancha! ' : '') + 'Elige moto o coche y pulsa REVANCHA' + errFin);
   setTimeout(() => { if (NET.terminado) onPanel('fin'); }, 1200);
 }
+// Vigilante: pase lo que pase (mensajes perdidos, un error a medias, el amigo congelado) nadie se queda sin menú final
+setInterval(() => {
+  if (!NET.conn && !NET.rol) return;
+  try{
+    if (NET.terminado){ if ($('online').hidden && performance.now() - (NET.tFinOk || 0) > 1500){ if (!NET.tFinOk) NET.tFinOk = performance.now(); else { onPanel('fin'); try{ mostrarResumen(); }catch(e){} } } return; }
+    NET.tFinOk = 0;
+    if (!NET.llegue) return;
+    if (NET.tEl) return terminar(yoGano());           // ya sé que el otro llegó: ni esperar
+    const r = NET.rival, ahora = performance.now();
+    if (!NET.tEspera) NET.tEspera = ahora;
+    const callado = r && r.snapT ? ahora - r.snapT : 0;
+    if (callado > 9000 || ahora - NET.tEspera > 90000){ NET.abandono = true; terminar(true, true); }   // el amigo se quedó congelado o sin señal
+  }catch(e){}
+}, 500);
 function mostrarResumen(){
   const y = NET.resYo, r = NET.resRival; if (!y) return;
   const f = (a, b, mayor = true, fmt = v => num.format(v)) => {
@@ -2780,7 +2794,7 @@ function iniciarGuardado(){
 iniciarGuardado();
 
 /* ---------- Actualización automática: si hay una versión nueva en el servidor, se limpia la caché y se recarga ---------- */
-const BUILD_ID = '20261212203543';
+const BUILD_ID = '20261212203744';
 (async () => {
   try{
     if (location.protocol === 'file:') return;
