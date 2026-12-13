@@ -5034,18 +5034,20 @@ function resumenRendimiento(){
   return 'Última muestra: '+(1000/media).toFixed(1)+' FPS · p95 '+p95.toFixed(1)+' ms · '+lentos+' cuadros >50 ms ('+a.length+' cuadros)';
 }
 // Independent diagnostic, no production saves. Three 15-second workloads.
-const aisKey='race-diagnostic-v1', aisModes=['completo','solo WebGL','simulación sin dibujar'];
+const aisKey='race-diagnostic-v2', aisModes=['completo','sin interfaz visible','sin enviar dibujos a WebGL'];
 let ais={resultados:[],activo:null};try{ais=JSON.parse(localStorage.getItem(aisKey)||'null')||ais;}catch(e){}
 const aisSave=()=>{try{localStorage.setItem(aisKey,JSON.stringify(ais));}catch(e){}};
-if(ais.activo!==null){ais.resultados.push({modo:aisModes[ais.activo],resultado:'interrumpido antes de terminar',muestra:ais.muestra||null});ais.activo=null;aisSave();}
+if(ais.activo!==null){ais.resultados.push({modo:aisModes[ais.activo],resultado:'inconcluso: la página se volvió a abrir',muestra:ais.muestra||null});ais.activo=null;aisSave();}
 const aisPanel=document.createElement('section');aisPanel.id='aislamientoPanel';document.body.appendChild(aisPanel);
-let aisT=0,aisUlt=0,aisRunning=false,aisOriginalRender=renderer.render.bind(renderer);
+let aisMs=0,aisUlt=0,aisFrames=0,aisPrev=null,aisRunning=false;
+document.addEventListener('visibilitychange',()=>{aisPrev=null;});
+const aisOriginalRender=renderer.render.bind(renderer);
 renderer.render=function(...args){if(aisRunning&&ais.activo===2)return;return aisOriginalRender(...args);};
 function aisPintar(){
   aisPanel.replaceChildren();
-  const t=document.createElement('div');t.textContent=aisRunning?'Prueba '+(ais.activo+1)+'/3: '+aisModes[ais.activo]+' (15 segundos)':'Diagnóstico automático · '+ais.resultados.length+'/3';aisPanel.append(t);
+  const t=document.createElement('div');t.textContent=aisRunning?'Prueba '+(ais.activo+1)+'/3: '+aisModes[ais.activo]+' (15 segundos de juego activo)':'Diagnóstico automático · '+ais.resultados.length+'/3';aisPanel.append(t);
   if(!aisRunning){
-    const pre=document.createElement('pre');pre.textContent=ais.resultados.map(r=>r.modo+': '+r.resultado+(r.muestra?' · '+r.muestra:'')).join('\n')||'No conduzcas ni cambies ajustes. Las pruebas avanzan solas cuando no hay un cierre.';
+    const pre=document.createElement('pre');pre.textContent=ais.resultados.map(r=>r.modo+': '+r.resultado+(r.muestra?' · '+r.muestra:'')).join('\n')||'No conduzcas ni cambies ajustes. Deja la pestaña visible. Las pruebas avanzan solas cuando no hay un cierre.';
     aisPanel.append(pre);
     const b=document.createElement('button');b.textContent=ais.resultados.length>=3?'Repetir diagnóstico':'Iniciar / continuar';b.onclick=()=>{if(ais.resultados.length>=3){ais={resultados:[],activo:null};aisSave();}aisEmpezar();};aisPanel.append(b);
   }
@@ -5055,20 +5057,32 @@ function aisEmpezar(){
   ais.activo=ais.resultados.length;ais.muestra=null;aisSave();
   document.body.classList.toggle('aislamiento-canvas',ais.activo===1);
   reiniciar();E.pausa=false;E.fin=false;E.inv=99;jugar();
-  aisT=performance.now();aisUlt=0;aisRunning=true;aisPintar();
+  aisMs=0;aisUlt=0;aisFrames=0;aisPrev=null;aisRunning=true;aisPintar();
 }
-function aisTerminar(){
-  ais.resultados.push({modo:aisModes[ais.activo],resultado:'15 s completados',muestra:ais.muestra});
+function aisRegistrarFotograma(ahora){
+  if(!aisRunning||document.hidden||!E.jugando){aisPrev=null;return;}
+  const ms=aisPrev===null?0:ahora-aisPrev;
+  aisPrev=ahora;
+  if(ms>0&&ms<=250){aisMs+=Math.min(ms,50);aisFrames++;}
+  if(aisUlt===0||aisMs-aisUlt>=750||aisMs>=15000){
+    aisUlt=Math.max(1,aisMs);
+    ais.muestra=Math.round(E.v*3.6)+' km/h · '+Math.round(E.dist)+' m · '+(aisMs/1000).toFixed(1)+' s de juego · '+aisFrames+' cuadros';
+    aisSave();
+  }
+  if(aisMs>=15000)aisTerminar('15 s de juego completados',true);
+}
+function aisTerminar(resultado,siguiente){
+  ais.resultados.push({modo:aisModes[ais.activo],resultado,muestra:ais.muestra});
   aisRunning=false;ais.activo=null;aisSave();E.jugando=false;E.vistaMenu=true;
   document.body.classList.remove('aislamiento-canvas');$('menu').hidden=false;aisPintar();
-  if(ais.resultados.length<3)setTimeout(aisEmpezar,1000);
+  if(siguiente&&ais.resultados.length<3)setTimeout(()=>{if(!document.hidden)aisEmpezar();},1000);
 }
 aisPintar();
 renderer.setAnimationLoop(ahora => {
   const real = clamp((ahora - ultimo)/1000, 0, .05);
   // Si el móvil no llega (por ejemplo, mientras emite), baja un poco la resolución
   const bruto = (ahora - ultimo)/1000; ultimo = ahora;
-  if (graficosInterrumpidos || (document.hidden && !NET.carrera)){ cuadros = 0; reloj = 0; return; }
+  if (graficosInterrumpidos || (document.hidden && !NET.carrera)){ aisPrev=null; cuadros = 0; reloj = 0; return; }
   if (E.jugando && !document.hidden) medirFotograma(bruto*1000);
   // En iOS conserva la resolución inicial: no reasignar el framebuffer por fluctuaciones de FPS.
   if (!esIOS && E.jugando && bruto > 0 && bruto < 1){
@@ -5096,7 +5110,7 @@ renderer.setAnimationLoop(ahora => {
   }
   const pad = leerMando();
   vigilarTactil(real);
-  if(aisRunning){pad.gas=1;pad.giro=0;pad.freno=0;pad.turbo=false;pad.cab=false;E.inv=99; if(ahora-aisUlt>750){aisUlt=ahora;ais.muestra=Math.round(E.v*3.6)+' km/h · '+Math.round(E.dist)+' m · '+Math.round((ahora-aisT)/1000)+' s';aisSave();}if(ahora-aisT>=15000){aisTerminar();return;}}
+  if(aisRunning){pad.gas=1;pad.giro=0;pad.freno=0;pad.turbo=false;pad.cab=false;E.inv=99;}
   if (E.jugando){
     s = paso(dt, pad); moverTrafico(dt, E.jugando); moverMonedas(dt, E.jugando);
     ponerNivel();
@@ -5113,6 +5127,7 @@ renderer.setAnimationLoop(ahora => {
   redTick(real);
   dibujar(dt, s, real);
   motor(EXH.on ? EXH.gas : s.gas);
+  aisRegistrarFotograma(ahora);
 });
 anotarPrueba('menú preparado', {version:BUILD_ID});
 window.__entornosGPU = () => ENVZ.map(t => t ? [t.width,t.height] : null);
